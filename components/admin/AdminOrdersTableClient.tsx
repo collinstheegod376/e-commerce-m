@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -105,6 +105,19 @@ function ExpandedOrderDrawer({ order }: { order: AdminOrderRowData }) {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null,
   )
+
+  useEffect(() => {
+    setLiveStatus(order.status)
+    setLiveTrackingMeta(order.trackingMeta)
+    setSelectedStatus(
+      order.status === 'fulfilled'
+        ? 'delivered'
+        : ADMIN_STATUS_SELECT_OPTIONS.some((o) => o.value === order.status)
+          ? order.status
+          : 'confirmed',
+    )
+    setEstimatedDelivery(order.trackingMeta.estimatedDelivery ?? '')
+  }, [order])
 
   const quickAction = getQuickNextAction(liveStatus)
 

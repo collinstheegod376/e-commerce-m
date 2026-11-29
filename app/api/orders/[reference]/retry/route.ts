@@ -10,9 +10,11 @@ import { checkRateLimit, extractClientIp, rateLimitHeaders } from '@/lib/rate-li
 import { getSupportConfig } from '@/lib/support'
 import { handleRouteError, jsonError } from '@/lib/http'
 
+const RETRYABLE_STATUSES = ['failed', 'abandoned']
+
 /**
- * POST /api/orders/[reference]/retry -> { authorizationUrl, reference } (failed orders only)
- * Re-initializes Paystack checkout for a failed order using a fresh Paystack reference.
+ * POST /api/orders/[reference]/retry -> { authorizationUrl, reference } (failed or abandoned orders)
+ * Re-initializes Paystack checkout for a failed or abandoned order using a fresh Paystack reference.
  */
 export async function POST(
   request: NextRequest,
@@ -63,8 +65,8 @@ export async function POST(
       return jsonError(403, 'You do not have access to this order.', 'FORBIDDEN')
     }
 
-    if (order.status !== 'failed') {
-      return jsonError(400, 'Only failed orders can be retried.', 'INVALID_STATUS')
+    if (!RETRYABLE_STATUSES.includes(order.status)) {
+      return jsonError(400, 'Only failed or abandoned orders can be retried.', 'INVALID_STATUS')
     }
 
     // Re-check stock availability before retrying payment
@@ -87,28 +89,57 @@ export async function POST(
 
     const freshPaystackRef = generateOrderReference('MKR')
     const support = getSupportConfig()
-    const callbackUrl = `${support.siteUrl.replace(/\/$/, '')}/profile?order=${encodeURIComponent(order.reference)}`
+    const callbackUrl = `${support.siteUrl.replace(/\/$/, '')}/orders/${encodeURIComponent(order.reference)}/confirmation`
 
-    const paystack = await initializePaystackTransaction({
-      email: order.customerEmail,
-      amountKobo: order.totalKobo,
-      reference: freshPaystackRef,
-      callbackUrl,
-      metadata: {
-        orderId: order.id,
-        orderReference: order.reference,
-        userId: order.userId,
-        retry: true,
+    // Atomically claim the retry before calling Paystack so concurrent clicks cannot
+    // spawn duplicate Paystack checkout sessions.
+    const claim = await prisma.order.updateMany({
+      where: {
+        id: order.id,
+        status: { in: RETRYABLE_STATUSES },
       },
-    })
-
-    await prisma.order.update({
-      where: { id: order.id },
       data: {
         status: 'pending',
         paystackRef: freshPaystackRef,
       },
     })
+
+    if (claim.count !== 1) {
+      return jsonError(
+        409,
+        'This order is already being retried or is no longer eligible for retry.',
+        'RETRY_IN_PROGRESS',
+      )
+    }
+
+    let paystack: Awaited<ReturnType<typeof initializePaystackTransaction>>
+    try {
+      paystack = await initializePaystackTransaction({
+        email: order.customerEmail,
+        amountKobo: order.totalKobo,
+        reference: freshPaystackRef,
+        callbackUrl,
+        metadata: {
+          orderId: order.id,
+          orderReference: order.reference,
+          userId: order.userId,
+          retry: true,
+        },
+      })
+    } catch (paystackErr) {
+      await prisma.order.updateMany({
+        where: {
+          id: order.id,
+          status: 'pending',
+          paystackRef: freshPaystackRef,
+        },
+        data: {
+          status: 'failed',
+          paystackRef: order.paystackRef,
+        },
+      })
+      throw paystackErr
+    }
 
     return NextResponse.json({
       authorizationUrl: paystack.authorizationUrl,

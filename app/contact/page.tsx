@@ -43,7 +43,7 @@ export default async function ContactPage() {
       <section className="page-shell">
         <Breadcrumbs
           items={[
-            { label: 'Our Story', href: '/story' },
+            { label: 'Home', href: '/' },
             { label: 'Contact', href: '/contact' },
           ]}
         />
@@ -54,7 +54,7 @@ export default async function ContactPage() {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-8 sm:mt-12 sm:gap-12 lg:grid-cols-12">
-          <div className="min-w-0 break-words [overflow-wrap:anywhere] lg:col-span-7">
+          <div className="min-w-0 break-words [overflow-wrap:anywhere] [&_code]:whitespace-nowrap [&_code]:[overflow-wrap:normal] lg:col-span-7">
             <MarkdownContent
               content={
                 page?.content ??

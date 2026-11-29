@@ -8,7 +8,7 @@ import { AuthEditorialShell } from '@/components/auth/AuthEditorialShell'
 
 function safeNext(next: string | null): string {
   if (!next) return '/'
-  if (!next.startsWith('/') || next.startsWith('//')) return '/'
+  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/'
   return next
 }
 

@@ -95,7 +95,7 @@ function SinglePageEditor({ initial }: { initial: PageRecord }) {
       </label>
 
       {preview ? (
-        <div className="min-h-[260px] border border-[#e2e2de] bg-[#fafaf8] p-5">
+        <div className="min-h-[260px] border border-white/15 bg-[#01121a] p-5 text-[#f8fafc]">
           <MarkdownContent content={content} />
         </div>
       ) : (

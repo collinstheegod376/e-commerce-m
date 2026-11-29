@@ -7,10 +7,10 @@ import { emails } from '@/lib/emails'
 import { handleRouteError, jsonError } from '@/lib/http'
 import { REALIZED_REVENUE_STATUSES } from '@/lib/order-status'
 
-const PAID_OR_POST_PAID_STATUSES = new Set<string>([
+const PAID_OR_POST_PAID_STATUSES: string[] = [
   ...REALIZED_REVENUE_STATUSES,
   'refunded',
-])
+]
 
 interface PaystackWebhookPayload {
   event?: string
@@ -75,25 +75,30 @@ export async function POST(request: NextRequest) {
         })
       : null
 
-    // Idempotent insert of PaymentEvent
-    try {
-      await prisma.paymentEvent.create({
-        data: {
-          paystackEventId,
-          orderId: order?.id ?? null,
-          type: eventType,
-          payload: payload as unknown as Prisma.InputJsonValue,
-        },
-      })
-    } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        // Duplicate webhook delivery — already processed
-        return NextResponse.json({ received: true, duplicate: true })
+    const paymentEventData = {
+      paystackEventId,
+      orderId: order?.id ?? null,
+      type: eventType,
+      payload: payload as unknown as Prisma.InputJsonValue,
+    }
+
+    const recordStandaloneEvent = async (): Promise<boolean> => {
+      try {
+        await prisma.paymentEvent.create({ data: paymentEventData })
+        return false
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+          return true
+        }
+        throw err
       }
-      throw err
     }
 
     if (!order) {
+      const isDuplicate = await recordStandaloneEvent()
+      if (isDuplicate) {
+        return NextResponse.json({ received: true, duplicate: true })
+      }
       console.warn(
         JSON.stringify({
           event: 'paystack.webhook.order_not_found',
@@ -110,6 +115,10 @@ export async function POST(request: NextRequest) {
       const currency = String(data.currency ?? '').toUpperCase()
 
       if (paidAmount !== order.totalKobo || (currency && currency !== 'NGN')) {
+        const isDuplicate = await recordStandaloneEvent()
+        if (isDuplicate) {
+          return NextResponse.json({ received: true, duplicate: true })
+        }
         console.error(
           JSON.stringify({
             event: 'paystack.webhook.amount_mismatch',
@@ -122,69 +131,124 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ received: true, mismatch: true })
       }
 
-      if (PAID_OR_POST_PAID_STATUSES.has(order.status)) {
-        return NextResponse.json({ received: true, alreadyPaid: true })
-      }
-
       const paidAt = data.paid_at ? new Date(data.paid_at) : new Date()
 
-      const updatedOrder = await prisma.$transaction(async (tx) => {
-        const updated = await tx.order.update({
-          where: { id: order.id },
-          data: {
-            status: 'paid',
-            paidAt,
-            paystackRef: paystackRef || order.paystackRef,
-          },
-          include: {
-            user: { select: { name: true, email: true, phone: true } },
-            items: true,
-          },
+      try {
+        const txResult = await prisma.$transaction(async (tx) => {
+          await tx.paymentEvent.create({ data: paymentEventData })
+
+          const claim = await tx.order.updateMany({
+            where: {
+              id: order.id,
+              status: { notIn: PAID_OR_POST_PAID_STATUSES },
+            },
+            data: {
+              status: 'paid',
+              paidAt,
+              paystackRef: paystackRef || order.paystackRef,
+            },
+          })
+
+          if (claim.count !== 1) {
+            return { claimed: false as const }
+          }
+
+          const updated = await tx.order.findUniqueOrThrow({
+            where: { id: order.id },
+            include: {
+              user: { select: { name: true, email: true, phone: true } },
+              items: true,
+            },
+          })
+
+          // Decrement tracked variant stock (never below 0)
+          for (const item of updated.items) {
+            await tx.$executeRaw`
+              UPDATE public.product_variants
+              SET stock_qty = GREATEST(stock_qty - ${item.qty}, 0)
+              WHERE id = ${item.variantId}
+                AND stock_qty IS NOT NULL
+            `
+          }
+
+          // Clear the customer's cart
+          const userCart = await tx.cart.findUnique({
+            where: { userId: order.userId },
+            select: { id: true },
+          })
+          if (userCart) {
+            await tx.cartItem.deleteMany({ where: { cartId: userCart.id } })
+          }
+
+          return { claimed: true as const, order: updated }
         })
 
-        // Decrement tracked variant stock (never below 0)
-        for (const item of updated.items) {
-          await tx.$executeRaw`
-            UPDATE public.product_variants
-            SET stock_qty = GREATEST(stock_qty - ${item.qty}, 0)
-            WHERE id = ${item.variantId}
-              AND stock_qty IS NOT NULL
-          `
+        if (!txResult.claimed) {
+          return NextResponse.json({ received: true, alreadyPaid: true })
         }
 
-        // Clear the customer's cart
-        const userCart = await tx.cart.findUnique({
-          where: { userId: order.userId },
-          select: { id: true },
-        })
-        if (userCart) {
-          await tx.cartItem.deleteMany({ where: { cartId: userCart.id } })
+        const fullOrder: FullOrder = txResult.order
+        await Promise.allSettled([
+          notifier.notifyPaidOrder(fullOrder),
+          emails.sendReceipt(fullOrder),
+        ])
+
+        return NextResponse.json({ received: true, status: 'paid' })
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+          // Duplicate webhook delivery — already processed
+          return NextResponse.json({ received: true, duplicate: true })
         }
-
-        return updated
-      })
-
-      const fullOrder: FullOrder = updatedOrder
-      await Promise.allSettled([
-        notifier.notifyPaidOrder(fullOrder),
-        emails.sendReceipt(fullOrder),
-      ])
-
-      return NextResponse.json({ received: true, status: 'paid' })
+        throw err
+      }
     }
 
-    if (eventType === 'charge.failed' && order.status === 'pending') {
-      const failedOrder = await prisma.order.update({
-        where: { id: order.id },
-        data: { status: 'failed' },
-        include: {
-          user: { select: { name: true, email: true, phone: true } },
-          items: true,
-        },
-      })
+    if (eventType === 'charge.failed') {
+      try {
+        const txResult = await prisma.$transaction(async (tx) => {
+          await tx.paymentEvent.create({ data: paymentEventData })
 
-      await notifier.notifyFailedOrder(failedOrder)
-      return NextResponse.json({ received: true, status: 'failed' })
+          const claim = await tx.order.updateMany({
+            where: {
+              id: order.id,
+              status: 'pending',
+              ...(paystackRef ? { paystackRef } : {}),
+            },
+            data: { status: 'failed' },
+          })
+
+          if (claim.count !== 1) {
+            return { claimed: false as const }
+          }
+
+          const failedOrder = await tx.order.findUniqueOrThrow({
+            where: { id: order.id },
+            include: {
+              user: { select: { name: true, email: true, phone: true } },
+              items: true,
+            },
+          })
+
+          return { claimed: true as const, order: failedOrder }
+        })
+
+        if (!txResult.claimed) {
+          return NextResponse.json({ received: true })
+        }
+
+        await notifier.notifyFailedOrder(txResult.order)
+        return NextResponse.json({ received: true, status: 'failed' })
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+          return NextResponse.json({ received: true, duplicate: true })
+        }
+        throw err
+      }
+    }
+
+    const isDuplicate = await recordStandaloneEvent()
+    if (isDuplicate) {
+      return NextResponse.json({ received: true, duplicate: true })
     }
 
     return NextResponse.json({ received: true })

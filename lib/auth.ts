@@ -17,7 +17,14 @@ export function isAdminEmail(email: string): boolean {
 export function sanitizeNextPath(next: string | null | undefined, fallback = '/'): string {
   if (!next) return fallback
   const trimmed = next.trim()
-  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return fallback
+  if (
+    !trimmed.startsWith('/') ||
+    trimmed.startsWith('//') ||
+    trimmed.includes('\\') ||
+    /[\u0000-\u001f\u007f]/.test(trimmed)
+  ) {
+    return fallback
+  }
   return trimmed
 }
 

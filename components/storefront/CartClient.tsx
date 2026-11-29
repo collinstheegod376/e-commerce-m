@@ -43,6 +43,7 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
   }
 
   async function handleUpdateQty(itemId: string, nextQty: number) {
+    if (checkoutBusy || busyId !== null) return
     setBusyId(itemId)
     setError('')
     setNotice('')
@@ -66,6 +67,7 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
   }
 
   async function handleRemove(itemId: string) {
+    if (checkoutBusy || busyId !== null) return
     setBusyId(itemId)
     setError('')
     setNotice('')
@@ -85,7 +87,7 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
   }
 
   async function handleCheckout() {
-    if (!hasDeliveryInfo || checkoutBusy) {
+    if (!hasDeliveryInfo || checkoutBusy || busyId !== null) {
       if (!hasDeliveryInfo) {
         setError(
           `Please add your ${missingDeliveryFields.join(', ')} in Profile before checking out.`,
@@ -96,6 +98,7 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
     setCheckoutBusy(true)
     setError('')
     setNotice('')
+    let redirecting = false
     try {
       const res = await fetch('/api/checkout/initialize', {
         method: 'POST',
@@ -114,13 +117,19 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
       }
 
       if (data.authorizationUrl) {
+        redirecting = true
         setNotice(`Redirecting to Paystack for order ${data.reference ?? ''}…`)
         window.location.href = data.authorizationUrl
+        return
       }
+
+      setError('Unable to open Paystack checkout. Please try again.')
     } catch {
       setError('Network error initializing checkout.')
     } finally {
-      setCheckoutBusy(false)
+      if (!redirecting) {
+        setCheckoutBusy(false)
+      }
     }
   }
 
@@ -157,7 +166,7 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
                 key={item.id}
                 item={item}
                 index={idx}
-                busy={busyId === item.id}
+                busy={busyId === item.id || checkoutBusy}
                 onUpdateQty={handleUpdateQty}
                 onRemove={handleRemove}
               />
@@ -213,7 +222,7 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
 
             <button
               type="button"
-              disabled={checkoutBusy || !hasDeliveryInfo}
+              disabled={checkoutBusy || busyId !== null || !hasDeliveryInfo}
               onClick={handleCheckout}
               aria-busy={checkoutBusy}
               className="min-h-[48px] w-full flex items-center justify-center gap-2 active:scale-[0.99] transition-transform disabled:cursor-not-allowed disabled:opacity-45"

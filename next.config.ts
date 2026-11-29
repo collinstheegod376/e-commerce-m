@@ -1,5 +1,20 @@
 import type { NextConfig } from 'next'
 
+const SECURITY_HEADERS = [
+  {
+    key: 'X-Content-Type-Options',
+    value: 'nosniff',
+  },
+  {
+    key: 'X-Frame-Options',
+    value: 'DENY',
+  },
+  {
+    key: 'Referrer-Policy',
+    value: 'strict-origin-when-cross-origin',
+  },
+]
+
 const NOINDEX_HEADER = [
   {
     key: 'X-Robots-Tag',
@@ -26,6 +41,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      { source: '/:path*', headers: SECURITY_HEADERS },
       { source: '/admin', headers: NOINDEX_HEADER },
       { source: '/admin/:path*', headers: NOINDEX_HEADER },
       { source: '/cart', headers: NOINDEX_HEADER },

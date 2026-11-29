@@ -8,10 +8,10 @@ import { emails } from '@/lib/emails'
 import { handleRouteError, jsonError } from '@/lib/http'
 import { REALIZED_REVENUE_STATUSES } from '@/lib/order-status'
 
-const PAID_OR_POST_PAID_STATUSES = new Set<string>([
+const PAID_OR_POST_PAID_STATUSES: string[] = [
   ...REALIZED_REVENUE_STATUSES,
   'refunded',
-])
+]
 
 /**
  * GET /api/orders/[reference]/status -> { status }
@@ -41,7 +41,7 @@ export async function GET(
       return jsonError(403, 'You do not have access to this order.', 'FORBIDDEN')
     }
 
-    if (PAID_OR_POST_PAID_STATUSES.has(order.status)) {
+    if (PAID_OR_POST_PAID_STATUSES.includes(order.status)) {
       return NextResponse.json({ status: order.status })
     }
 
@@ -56,41 +56,41 @@ export async function GET(
           verified.currency.toUpperCase() === 'NGN'
         ) {
           const eventId = `verify.success:${verified.id ?? refToVerify}`
-          let createdEvent = false
-          try {
-            await prisma.paymentEvent.create({
-              data: {
-                paystackEventId: eventId,
-                orderId: order.id,
-                type: 'verify.charge.success',
-                payload: verified.raw as Prisma.InputJsonValue,
-              },
-            })
-            createdEvent = true
-          } catch (e) {
-            if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) {
-              throw e
-            }
-          }
+          const paidAt = verified.paidAt ? new Date(verified.paidAt) : new Date()
 
-          if (createdEvent) {
+          try {
             const txResult = await prisma.$transaction(async (tx) => {
-              const current = await tx.order.findUnique({
-                where: { id: order.id },
-                select: { status: true },
+              await tx.paymentEvent.create({
+                data: {
+                  paystackEventId: eventId,
+                  orderId: order.id,
+                  type: 'verify.charge.success',
+                  payload: verified.raw as Prisma.InputJsonValue,
+                },
               })
 
-              if (current && PAID_OR_POST_PAID_STATUSES.has(current.status)) {
-                return { alreadyProcessed: true as const, status: current.status }
-              }
-
-              const updated = await tx.order.update({
-                where: { id: order.id },
+              const claim = await tx.order.updateMany({
+                where: {
+                  id: order.id,
+                  status: { notIn: PAID_OR_POST_PAID_STATUSES },
+                },
                 data: {
                   status: 'paid',
-                  paidAt: verified.paidAt ? new Date(verified.paidAt) : new Date(),
+                  paidAt,
                   paystackRef: refToVerify,
                 },
+              })
+
+              if (claim.count !== 1) {
+                const current = await tx.order.findUnique({
+                  where: { id: order.id },
+                  select: { status: true },
+                })
+                return { alreadyProcessed: true as const, status: current?.status ?? 'paid' }
+              }
+
+              const updated = await tx.order.findUniqueOrThrow({
+                where: { id: order.id },
                 include: {
                   user: { select: { name: true, email: true, phone: true } },
                   items: true,
@@ -126,13 +126,33 @@ export async function GET(
               emails.sendReceipt(txResult.order),
             ])
             return NextResponse.json({ status: 'paid' })
+          } catch (e) {
+            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+              const latest = await prisma.order.findUnique({
+                where: { id: order.id },
+                select: { status: true },
+              })
+              return NextResponse.json({ status: latest?.status ?? order.status })
+            }
+            throw e
           }
         } else if (verified && (verified.status === 'failed' || verified.status === 'abandoned')) {
-          await prisma.order.update({
-            where: { id: order.id },
+          const failedClaim = await prisma.order.updateMany({
+            where: {
+              id: order.id,
+              status: 'pending',
+              ...(order.paystackRef ? { paystackRef: order.paystackRef } : {}),
+            },
             data: { status: verified.status },
           })
-          return NextResponse.json({ status: verified.status })
+          if (failedClaim.count === 1) {
+            return NextResponse.json({ status: verified.status })
+          }
+          const latest = await prisma.order.findUnique({
+            where: { id: order.id },
+            select: { status: true },
+          })
+          return NextResponse.json({ status: latest?.status ?? order.status })
         }
       } catch (verifyErr) {
         console.warn('[orders/status] Paystack verify fallback skipped:', verifyErr)

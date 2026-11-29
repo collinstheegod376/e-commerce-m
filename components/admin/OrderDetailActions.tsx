@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, CheckCircle2, Loader2, Mail } from 'lucide-react'
 import { getStatusLabel } from '@/lib/order-status'
@@ -82,6 +82,20 @@ export function OrderDetailActions({
   const isLoading = busy || isPending
   const [error, setError] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
+
+  useEffect(() => {
+    const next = getNextStageAction(status)
+    setSelectedStatus(
+      next?.target ??
+        (ACTION_OPTIONS.some((o) => o.value === status)
+          ? (status as AdminActionStatus)
+          : 'confirmed'),
+    )
+  }, [status])
+
+  useEffect(() => {
+    setEstimatedDelivery(currentEstimatedDelivery ?? '')
+  }, [currentEstimatedDelivery])
 
   function openConfirm(target: AdminActionStatus) {
     setError('')

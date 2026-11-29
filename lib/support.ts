@@ -18,7 +18,11 @@ export function getSupportConfig(): SupportConfig {
 }
 
 export function sanitizeWhatsappNumber(raw: string): string {
-  return raw.replace(/[^0-9]/g, '')
+  const digits = raw.replace(/[^0-9]/g, '')
+  if (digits.length === 11 && digits.startsWith('0') && !digits.startsWith('00')) {
+    return `234${digits.slice(1)}`
+  }
+  return digits
 }
 
 export interface SupportLinks {

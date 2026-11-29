@@ -91,6 +91,8 @@ export async function GET(
   }
 }
 
+const UNPAID_STATUSES = new Set(['pending', 'failed', 'abandoned'])
+
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
@@ -116,14 +118,45 @@ export async function PATCH(
 
     let refundMeta: { refundReference?: string; message: string } | undefined
     if (body.status === 'refunded') {
-      const refundResult = await issuePaystackRefund(
-        existing.paystackRef ?? existing.reference,
-        existing.totalKobo,
-      )
-      if (!refundResult.ok) {
-        throw new ApiError(502, refundResult.message, 'PAYSTACK_REFUND_FAILED')
+      // Atomically claim the refund transition before calling Paystack so concurrent
+      // PATCH clicks cannot trigger duplicate refunds.
+      const refundClaim = await prisma.order.updateMany({
+        where: {
+          id: existing.id,
+          status: existing.status,
+        },
+        data: { status: 'refunded' },
+      })
+      if (refundClaim.count !== 1) {
+        throw new ApiError(
+          409,
+          'Order has already been refunded or its status changed concurrently.',
+          'REFUND_CONFLICT',
+        )
       }
-      refundMeta = refundResult
+
+      try {
+        const refundResult = await issuePaystackRefund(
+          existing.paystackRef ?? existing.reference,
+          existing.totalKobo,
+        )
+        if (!refundResult.ok) {
+          await prisma.order.updateMany({
+            where: { id: existing.id, status: 'refunded' },
+            data: { status: existing.status },
+          })
+          throw new ApiError(502, refundResult.message, 'PAYSTACK_REFUND_FAILED')
+        }
+        refundMeta = refundResult
+      } catch (refundErr) {
+        if (!(refundErr instanceof ApiError && refundErr.code === 'PAYSTACK_REFUND_FAILED')) {
+          await prisma.order.updateMany({
+            where: { id: existing.id, status: 'refunded' },
+            data: { status: existing.status },
+          })
+        }
+        throw refundErr
+      }
     }
 
     console.info(
@@ -144,16 +177,55 @@ export async function PATCH(
       updateData.paidAt = new Date()
     }
 
+    const isManualPaymentConfirmation =
+      body.status === 'paid' && UNPAID_STATUSES.has(existing.status)
+
     const updatedOrder = await prisma.$transaction(async (tx) => {
-      const updated = await tx.order.update({
-        where: { id: existing.id },
-        data: updateData,
-        include: {
-          user: { select: { id: true, name: true, email: true, phone: true } },
-          items: true,
-          events: { orderBy: { receivedAt: 'asc' } },
-        },
-      })
+      if (isManualPaymentConfirmation) {
+        const claim = await tx.order.updateMany({
+          where: {
+            id: existing.id,
+            status: { in: ['pending', 'failed', 'abandoned'] },
+          },
+          data: updateData,
+        })
+        if (claim.count !== 1) {
+          throw new ApiError(
+            409,
+            'Order status has already changed. Please refresh and try again.',
+            'STATUS_CONFLICT',
+          )
+        }
+
+        const orderWithItems = await tx.order.findUniqueOrThrow({
+          where: { id: existing.id },
+          include: { items: true },
+        })
+
+        // Decrement tracked variant stock (never below 0)
+        for (const item of orderWithItems.items) {
+          await tx.$executeRaw`
+            UPDATE public.product_variants
+            SET stock_qty = GREATEST(stock_qty - ${item.qty}, 0)
+            WHERE id = ${item.variantId}
+              AND stock_qty IS NOT NULL
+          `
+        }
+
+        // Clear the customer's cart
+        const userCart = await tx.cart.findUnique({
+          where: { userId: existing.userId },
+          select: { id: true },
+        })
+        if (userCart) {
+          await tx.cartItem.deleteMany({ where: { cartId: userCart.id } })
+        }
+      } else if (body.status !== 'refunded') {
+        await tx.order.update({
+          where: { id: existing.id },
+          data: updateData,
+        })
+      }
 
       await tx.paymentEvent.create({
         data: {
@@ -173,7 +245,7 @@ export async function PATCH(
       })
 
       return tx.order.findUniqueOrThrow({
-        where: { id: updated.id },
+        where: { id: existing.id },
         include: {
           user: { select: { id: true, name: true, email: true, phone: true } },
           items: true,

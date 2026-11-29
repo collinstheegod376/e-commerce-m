@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Bar,
   BarChart,
@@ -35,8 +35,6 @@ const RANGES: Array<{ value: RevenueRange; label: string }> = [
   { value: 'all', label: 'All' },
 ]
 
-const DONUT_COLORS = ['#030304', '#ff5331', '#a3a3a3', '#d4a017']
-
 export function OverviewCharts({
   initialRange,
   initialSeries,
@@ -45,18 +43,40 @@ export function OverviewCharts({
   const [range, setRange] = useState<RevenueRange>(initialRange)
   const [series, setSeries] = useState<RevenuePoint[]>(initialSeries)
   const [loading, setLoading] = useState(false)
+  const requestSeqRef = useRef(0)
+  const abortControllerRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort()
+    }
+  }, [])
 
   async function handleRangeChange(nextRange: RevenueRange) {
     setRange(nextRange)
+    abortControllerRef.current?.abort()
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+    const seq = ++requestSeqRef.current
     setLoading(true)
     try {
-      const res = await fetch(`/api/admin/stats/revenue?range=${nextRange}`)
-      if (res.ok) {
+      const res = await fetch(`/api/admin/stats/revenue?range=${nextRange}`, {
+        signal: controller.signal,
+      })
+      if (res.ok && seq === requestSeqRef.current) {
         const data = (await res.json()) as RevenuePoint[]
-        setSeries(data)
+        if (seq === requestSeqRef.current) {
+          setSeries(data)
+        }
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return
       }
     } finally {
-      setLoading(false)
+      if (seq === requestSeqRef.current) {
+        setLoading(false)
+      }
     }
   }
 
@@ -68,10 +88,10 @@ export function OverviewCharts({
   }))
 
   const donutData = [
-    { name: 'Paid', value: paymentOutcomes.paid },
-    { name: 'Failed', value: paymentOutcomes.failed },
-    { name: 'Abandoned', value: paymentOutcomes.abandoned },
-    { name: 'Pending', value: paymentOutcomes.pending },
+    { name: 'Paid', value: paymentOutcomes.paid, color: '#030304' },
+    { name: 'Failed', value: paymentOutcomes.failed, color: '#ff5331' },
+    { name: 'Abandoned', value: paymentOutcomes.abandoned, color: '#a3a3a3' },
+    { name: 'Pending', value: paymentOutcomes.pending, color: '#d4a017' },
   ].filter((d) => d.value > 0)
 
   return (
@@ -163,11 +183,8 @@ export function OverviewCharts({
                   outerRadius={80}
                   paddingAngle={2}
                 >
-                  {donutData.map((entry, idx) => (
-                    <Cell
-                      key={entry.name}
-                      fill={DONUT_COLORS[idx % DONUT_COLORS.length]}
-                    />
+                  {donutData.map((entry) => (
+                    <Cell key={entry.name} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip />

@@ -30,9 +30,12 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
   const [qty, setQty] = useState(1)
   const [search, setSearch] = useState('')
 
-  const activeProduct = products[activeIndex] ?? products[0] ?? null
+  const featuredProducts = useMemo(() => products.slice(0, 6), [products])
+  const safeActiveIndex =
+    featuredProducts.length > 0 ? Math.min(activeIndex, featuredProducts.length - 1) : 0
+  const activeProduct = featuredProducts[safeActiveIndex] ?? null
   const activeMeta = activeProduct
-    ? getProductEditorialMeta(activeProduct.slug, activeIndex)
+    ? getProductEditorialMeta(activeProduct.slug, safeActiveIndex)
     : null
 
   const activeVariantId = useMemo(() => {
@@ -52,6 +55,12 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
   const activeOutOfStock =
     !activeVariant || (activeVariant.stockQty !== null && activeVariant.stockQty <= 0)
   const activeStockInfo = activeVariant ? getStockLabel(activeVariant.stockQty) : null
+  const maxQty =
+    activeVariant && activeVariant.stockQty !== null && activeVariant.stockQty > 0
+      ? Math.min(4, activeVariant.stockQty)
+      : 4
+  const effectiveQty = Math.min(qty, maxQty)
+  const qtyOptions = Array.from({ length: maxQty }, (_, i) => i + 1)
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -83,8 +92,8 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
             <div className="mb-6 lg:hidden">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#ff660c]">
-                  Shop Archive ({String(activeIndex + 1).padStart(2, '0')} /{' '}
-                  {String(Math.min(products.length, 6)).padStart(2, '0')})
+                  Shop Archive ({String(safeActiveIndex + 1).padStart(2, '0')} /{' '}
+                  {String(featuredProducts.length).padStart(2, '0')})
                 </span>
                 <a
                   href="#catalog"
@@ -94,9 +103,9 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
                 </a>
               </div>
               <div className="flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {products.slice(0, 6).map((item, idx) => {
+                {featuredProducts.map((item, idx) => {
                   const itemMeta = getProductEditorialMeta(item.slug, idx)
-                  const isSelected = idx === activeIndex
+                  const isSelected = idx === safeActiveIndex
                   return (
                     <button
                       key={item.id}
@@ -148,9 +157,9 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
                   </div>
 
                   <div className="mt-5 flex flex-col gap-2">
-                    {products.slice(0, 6).map((item, idx) => {
+                    {featuredProducts.map((item, idx) => {
                       const itemMeta = getProductEditorialMeta(item.slug, idx)
-                      const isSelected = idx === activeIndex
+                      const isSelected = idx === safeActiveIndex
                       return (
                         <button
                           key={item.id}
@@ -239,11 +248,12 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
                       </span>
                       <div className="relative">
                         <select
-                          value={String(qty)}
+                          value={String(effectiveQty)}
+                          disabled={activeOutOfStock}
                           onChange={(e) => setQty(Number(e.target.value))}
-                          className="w-full appearance-none rounded-lg border border-white/15 bg-[#01121a] px-3.5 py-2.5 pr-8 text-sm font-semibold text-white outline-none transition-colors focus:border-[#ff660c]"
+                          className="w-full appearance-none rounded-lg border border-white/15 bg-[#01121a] px-3.5 py-2.5 pr-8 text-sm font-semibold text-white outline-none transition-colors focus:border-[#ff660c] disabled:cursor-not-allowed disabled:opacity-45"
                         >
-                          {[1, 2, 3, 4].map((n) => (
+                          {qtyOptions.map((n) => (
                             <option key={n} value={n} className="bg-[#01121a] text-white">
                               {n}
                             </option>
@@ -260,12 +270,13 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
                       <div className="relative">
                         <select
                           value={activeVariantId ?? ''}
-                          onChange={(e) =>
+                          onChange={(e) => {
                             setSelectedVariantByProduct((prev) => ({
                               ...prev,
                               [activeProduct.id]: e.target.value,
                             }))
-                          }
+                            setQty(1)
+                          }}
                           className="w-full appearance-none rounded-lg border border-white/15 bg-[#01121a] px-3.5 py-2.5 pr-8 text-sm font-semibold text-white outline-none transition-colors focus:border-[#ff660c]"
                         >
                           {activeProduct.variants.map((v) => {
@@ -312,17 +323,17 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
                   <div className="mt-7 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     <AddToCart
                       variantId={activeVariantId}
-                      qty={qty}
+                      qty={effectiveQty}
                       disabled={activeOutOfStock}
                       label={activeOutOfStock ? 'Out of stock' : 'Add To Cart'}
-                      priceLabel={formatNairaCompact(activeProduct.priceKobo * qty)}
-                      className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#ff660c] px-6 text-xs font-extrabold uppercase tracking-[0.16em] text-[#01121a] shadow-[0_10px_28px_rgba(255,102,12,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#ff7a2e] hover:shadow-[0_14px_34px_rgba(255,102,12,0.4)] disabled:cursor-not-allowed disabled:opacity-45"
+                      priceLabel={formatNairaCompact(activeProduct.priceKobo * effectiveQty)}
+                      className="flex h-14 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#ff660c] px-4 text-xs font-extrabold uppercase tracking-[0.12em] text-[#01121a] shadow-[0_10px_28px_rgba(255,102,12,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#ff7a2e] hover:shadow-[0_14px_34px_rgba(255,102,12,0.4)] disabled:cursor-not-allowed disabled:opacity-45 sm:px-5 [&>span]:whitespace-nowrap [&>strong]:whitespace-nowrap"
                     />
                     <Link
                       href={`/products/${activeProduct.slug}`}
-                      className="flex h-14 w-full items-center justify-center gap-2.5 rounded-xl border border-white/20 bg-[#041b26] px-6 text-xs font-bold uppercase tracking-[0.16em] text-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[#ff660c] hover:text-[#ff660c]"
+                      className="flex h-14 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border border-white/20 bg-[#041b26] px-4 text-xs font-bold uppercase tracking-[0.14em] text-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[#ff660c] hover:text-[#ff660c] sm:px-5"
                     >
-                      <Eye className="h-4 w-4 text-[#ff660c]" />
+                      <Eye className="h-4 w-4 shrink-0 text-[#ff660c]" />
                       Inspect Piece
                     </Link>
                   </div>
@@ -360,7 +371,7 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
                       Editorial Lookbook
                     </span>
                     <span className="font-brush text-xl text-[#ff660c]">
-                      {String(activeIndex + 1).padStart(2, '0')}
+                      {String(safeActiveIndex + 1).padStart(2, '0')}
                     </span>
                   </div>
 
@@ -387,8 +398,8 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
                       className="flex items-center gap-1 sm:gap-1.5"
                       aria-label="Product showcase pagination"
                     >
-                      {products.slice(0, 6).map((item, idx) => {
-                        const isCurrent = idx === activeIndex
+                      {featuredProducts.map((item, idx) => {
+                        const isCurrent = idx === safeActiveIndex
                         return (
                           <button
                             key={item.id}
@@ -416,7 +427,8 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
                         aria-label="Previous piece"
                         onClick={() => {
                           setActiveIndex(
-                            (prev) => (prev - 1 + products.length) % products.length,
+                            (prev) =>
+                              (prev - 1 + featuredProducts.length) % featuredProducts.length,
                           )
                           setQty(1)
                         }}
@@ -428,7 +440,7 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
                         type="button"
                         aria-label="Next piece"
                         onClick={() => {
-                          setActiveIndex((prev) => (prev + 1) % products.length)
+                          setActiveIndex((prev) => (prev + 1) % featuredProducts.length)
                           setQty(1)
                         }}
                         className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#01121a] text-white transition-all duration-200 hover:border-[#ff660c] hover:bg-[#ff660c] hover:text-[#01121a]"

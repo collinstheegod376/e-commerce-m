@@ -44,7 +44,16 @@ export function OrderStatusStepper({
   compact = false,
 }: OrderStatusStepperProps) {
   const stageIdx = getStageIndex(status)
-  const isTerminalOffTrack = stageIdx === -1
+  const isPending = status === 'pending'
+  const isTerminalOffTrack = stageIdx === -1 && !isPending
+  const isDelivered = stageIdx === ORDER_TRACKING_STAGES.length - 1
+  const activeOrCompletedIdx = isDelivered
+    ? ORDER_TRACKING_STAGES.length - 1
+    : isPending
+      ? 0
+      : stageIdx === 0
+        ? 1
+        : stageIdx
 
   function getStageDateLabel(stageKey: string, idx: number): string {
     if (stageKey === 'paid') {
@@ -101,27 +110,21 @@ export function OrderStatusStepper({
       <div className="overflow-x-auto pb-1">
         <ol className="grid min-w-[540px] grid-cols-5">
           {ORDER_TRACKING_STAGES.map((stage, idx) => {
-            const isDelivered = stageIdx === 4
             const isCompleted =
               !isTerminalOffTrack &&
-              (isDelivered ||
-                (status === 'waiting_confirmation' ? idx < 1 : idx <= stageIdx))
+              !isPending &&
+              (isDelivered || (stageIdx === 0 ? idx === 0 : idx < stageIdx))
             const isActive =
               !isTerminalOffTrack &&
               !isDelivered &&
-              ((status === 'waiting_confirmation' && idx === 1) ||
-                (status !== 'waiting_confirmation' && idx === stageIdx + 1))
+              (isPending ? idx === 0 : stageIdx === 0 ? idx === 1 : idx === stageIdx)
 
             const leftLineFilled =
-              !isTerminalOffTrack &&
-              idx > 0 &&
-              (isDelivered ||
-                (status === 'waiting_confirmation' ? idx <= 1 : idx <= stageIdx))
+              !isTerminalOffTrack && idx > 0 && idx <= activeOrCompletedIdx
             const rightLineFilled =
               !isTerminalOffTrack &&
               idx < ORDER_TRACKING_STAGES.length - 1 &&
-              (isDelivered ||
-                (status === 'waiting_confirmation' ? idx < 1 : idx < stageIdx))
+              idx < activeOrCompletedIdx
 
             const dateLabel = getStageDateLabel(stage.key, idx)
 

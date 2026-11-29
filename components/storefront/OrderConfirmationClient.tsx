@@ -15,6 +15,7 @@ import {
   Package,
   RefreshCw,
   ShoppingBag,
+  XCircle,
 } from 'lucide-react'
 import { formatLagosDate, formatNaira } from '@/lib/money'
 import { type OrderTrackingTimestamps, getStatusLabel } from '@/lib/order-status'
@@ -57,6 +58,10 @@ export function OrderConfirmationClient({ order }: OrderConfirmationClientProps)
   const [isPolling, setIsPolling] = useState(order.status === 'pending')
   const [pollCount, setPollCount] = useState(0)
   const [manualChecking, setManualChecking] = useState(false)
+  const [recheckFeedback, setRecheckFeedback] = useState<{
+    type: 'info' | 'error'
+    text: string
+  } | null>(null)
   const [copiedRef, setCopiedRef] = useState(false)
 
   useEffect(() => {
@@ -121,23 +126,39 @@ export function OrderConfirmationClient({ order }: OrderConfirmationClientProps)
 
   async function handleManualRecheck() {
     setManualChecking(true)
+    setRecheckFeedback(null)
     try {
       const res = await fetch(
         `/api/orders/${encodeURIComponent(order.reference)}/status`,
         { cache: 'no-store' },
       )
-      if (res.ok) {
-        const data = (await res.json()) as { status?: string }
-        if (data.status) {
-          setLiveStatus(data.status)
-          if (data.status === 'paid') {
-            window.dispatchEvent(
-              new CustomEvent('mk:cart-updated', { detail: { count: 0 } }),
-            )
-          }
-          router.refresh()
-        }
+      if (!res.ok) {
+        setRecheckFeedback({
+          type: 'error',
+          text: 'Unable to check payment status right now. Please try again shortly.',
+        })
+        return
       }
+      const data = (await res.json()) as { status?: string }
+      if (data.status && data.status !== 'pending') {
+        setLiveStatus(data.status)
+        if (data.status === 'paid') {
+          window.dispatchEvent(
+            new CustomEvent('mk:cart-updated', { detail: { count: 0 } }),
+          )
+        }
+        router.refresh()
+      } else {
+        setRecheckFeedback({
+          type: 'info',
+          text: 'Payment is still awaiting confirmation from Paystack. Please check again in a moment.',
+        })
+      }
+    } catch {
+      setRecheckFeedback({
+        type: 'error',
+        text: 'Network error while checking payment status. Please check your connection and retry.',
+      })
     } finally {
       setManualChecking(false)
     }
@@ -188,6 +209,8 @@ export function OrderConfirmationClient({ order }: OrderConfirmationClientProps)
                   ) : (
                     <Clock className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                   )
+                ) : isFailed ? (
+                  <XCircle className="h-5 w-5 stroke-[2.25] sm:h-6 sm:w-6" aria-hidden="true" />
                 ) : (
                   <CheckCircle2 className="h-5 w-5 stroke-[2.25] sm:h-6 sm:w-6" aria-hidden="true" />
                 )}
@@ -242,26 +265,38 @@ export function OrderConfirmationClient({ order }: OrderConfirmationClientProps)
 
             {/* Live Verification Status Bar when Pending */}
             {isPending ? (
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                {isPolling ? (
-                  <span className="inline-flex items-center gap-2 text-xs font-medium text-[#ff8a47]">
-                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
-                    Checking Paystack confirmation ({pollCount}/{MAX_POLL_ATTEMPTS})…
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleManualRecheck}
-                    disabled={manualChecking}
-                    className="inline-flex items-center gap-2 rounded-md border border-[#ff660c]/60 bg-[#ff660c]/15 px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#ff660c] transition-colors hover:bg-[#ff660c] hover:text-[#01121a] disabled:opacity-50"
+              <div className="space-y-2 pt-1">
+                <div className="flex flex-wrap items-center gap-3">
+                  {isPolling ? (
+                    <span className="inline-flex items-center gap-2 text-xs font-medium text-[#ff8a47]">
+                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                      Checking Paystack confirmation ({pollCount}/{MAX_POLL_ATTEMPTS})…
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleManualRecheck}
+                      disabled={manualChecking}
+                      className="inline-flex items-center gap-2 rounded-md border border-[#ff660c]/60 bg-[#ff660c]/15 px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#ff660c] transition-colors hover:bg-[#ff660c] hover:text-[#01121a] disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 shrink-0 ${manualChecking ? 'animate-spin' : ''}`}
+                        aria-hidden="true"
+                      />
+                      {manualChecking ? 'Checking…' : 'Check Payment Status'}
+                    </button>
+                  )}
+                </div>
+                {recheckFeedback ? (
+                  <p
+                    role={recheckFeedback.type === 'error' ? 'alert' : 'status'}
+                    className={`text-xs leading-relaxed ${
+                      recheckFeedback.type === 'error' ? 'text-red-400' : 'text-slate-300'
+                    }`}
                   >
-                    <RefreshCw
-                      className={`h-3.5 w-3.5 shrink-0 ${manualChecking ? 'animate-spin' : ''}`}
-                      aria-hidden="true"
-                    />
-                    {manualChecking ? 'Checking…' : 'Check Payment Status'}
-                  </button>
-                )}
+                    {recheckFeedback.text}
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </div>

@@ -382,15 +382,27 @@ export function StorefrontHeader({
 
         {/* Mobile Quick Action & Studio Footer */}
         <div className="mt-8 flex flex-col gap-5">
-          <Link
-            href="/cart"
-            tabIndex={mobileMenuOpen ? 0 : -1}
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex w-full items-center justify-center gap-2.5 bg-[#ff660c] px-5 py-3.5 text-xs font-bold uppercase tracking-[0.15em] text-[#01121a] transition-colors duration-200 hover:bg-[#ff7a2e]"
-          >
-            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-            <span>View Cart ({cartCount})</span>
-          </Link>
+          {isAuthenticated ? (
+            <Link
+              href="/cart"
+              tabIndex={mobileMenuOpen ? 0 : -1}
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex w-full items-center justify-center gap-2.5 bg-[#ff660c] px-5 py-3.5 text-xs font-bold uppercase tracking-[0.15em] text-[#01121a] transition-colors duration-200 hover:bg-[#ff7a2e]"
+            >
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              <span>View Cart ({cartCount})</span>
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              tabIndex={mobileMenuOpen ? 0 : -1}
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex w-full items-center justify-center gap-2.5 bg-[#ff660c] px-5 py-3.5 text-xs font-bold uppercase tracking-[0.15em] text-[#01121a] transition-colors duration-200 hover:bg-[#ff7a2e]"
+            >
+              <User className="h-4 w-4" aria-hidden="true" />
+              <span>Member Login</span>
+            </Link>
+          )}
 
           <div className="grid grid-cols-2 gap-2">
             <Link

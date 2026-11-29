@@ -52,8 +52,16 @@ const PROTECTED_PREFIXES = [
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_EXACT_PATHS.has(pathname)) return true
   if (PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true
-  // Static file extensions served from public/
-  if (/\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|glb|woff2?|css|js|map|txt|xml)$/i.test(pathname)) {
+  // Google Search Console HTML verification files at root (e.g. /google1234abcd.html)
+  if (/^\/google[a-z0-9]+\.html$/i.test(pathname)) {
+    return true
+  }
+  // Static file extensions served from public/ (never bypass /api/ or /admin/ routes)
+  if (
+    !pathname.startsWith('/api/') &&
+    !pathname.startsWith('/admin/') &&
+    /\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|glb|woff2?|css|js|map|txt|xml)$/i.test(pathname)
+  ) {
     return true
   }
   return false
@@ -89,7 +97,8 @@ export async function middleware(request: NextRequest) {
     pathname === '/sitemap.xml' ||
     pathname === '/llms.txt' ||
     pathname === '/llms-full.txt' ||
-    pathname === '/humans.txt'
+    pathname === '/humans.txt' ||
+    /^\/google[a-z0-9]+\.html$/i.test(pathname)
   ) {
     return NextResponse.next()
   }
