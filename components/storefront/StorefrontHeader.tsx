@@ -176,6 +176,9 @@ export function StorefrontHeader({
 
   return (
     <>
+      <div className="w-full border-b border-[#ff660c]/30 bg-[#ff660c] px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-[#01121a] sm:text-[11px] sm:tracking-[0.2em]">
+        Pre-Order Live · Full Payment Reserves Your Piece · Dispatches in 2–3 Weeks from Lagos
+      </div>
       <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#01121a]/90 backdrop-blur-md transition-all duration-300">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-8 sm:py-4 lg:px-12">
           {/* Left — Brand Wordmark + Geometric MK Monogram */}

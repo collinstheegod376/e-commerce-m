@@ -152,7 +152,7 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
                       Shop
                     </h2>
                     <span className="rounded-full border border-[#ff660c]/40 bg-[#ff660c]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#ff660c]">
-                      Drop 01
+                      Pre-Order Open
                     </span>
                   </div>
 
@@ -319,13 +319,18 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
                     </p>
                   ) : null}
 
+                  <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-300">
+                    <span className="text-[#ff660c]">Pre-Order</span> · Full payment reserves your
+                    piece · Dispatches in 2–3 weeks from Lagos
+                  </p>
+
                   {/* Primary & Secondary CTAs */}
-                  <div className="mt-7 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     <AddToCart
                       variantId={activeVariantId}
                       qty={effectiveQty}
                       disabled={activeOutOfStock}
-                      label={activeOutOfStock ? 'Out of stock' : 'Add To Cart'}
+                      label={activeOutOfStock ? 'Out of stock' : 'Pre-Order Now'}
                       priceLabel={formatNairaCompact(activeProduct.priceKobo * effectiveQty)}
                       className="flex h-14 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#ff660c] px-4 text-xs font-extrabold uppercase tracking-[0.12em] text-[#01121a] shadow-[0_10px_28px_rgba(255,102,12,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#ff7a2e] hover:shadow-[0_14px_34px_rgba(255,102,12,0.4)] disabled:cursor-not-allowed disabled:opacity-45 sm:px-5 [&>span]:whitespace-nowrap [&>strong]:whitespace-nowrap"
                     />

@@ -234,6 +234,13 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
           ) : null}
 
           <div className="mt-8 space-y-6 rounded-2xl border border-white/12 bg-[#041b26]/90 p-4 sm:p-6">
+            <div className="rounded-xl border border-[#ff660c]/35 bg-[#ff660c]/10 px-4 py-3 text-xs leading-relaxed text-slate-200">
+              <span className="font-bold uppercase tracking-[0.14em] text-[#ff660c]">
+                Pre-Order Drop
+              </span>{' '}
+              — Full payment reserves your numbered piece. Dispatches in 2–3 weeks from Lagos.
+            </div>
+
             <div>
               <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
                 Select Size
@@ -267,7 +274,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 variantId={selectedVariantId}
                 qty={qty}
                 disabled={outOfStock}
-                label={outOfStock ? 'Out of stock' : 'Add To Cart'}
+                label={outOfStock ? 'Out of stock' : 'Pre-Order Now'}
                 priceLabel={formatNairaCompact(product.priceKobo * qty)}
               />
             </div>

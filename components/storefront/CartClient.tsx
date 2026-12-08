@@ -25,6 +25,7 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
   const [cart, setCart] = useState<CartResponse>(initialCart)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [checkoutBusy, setCheckoutBusy] = useState(false)
+  const [preOrderAccepted, setPreOrderAccepted] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
@@ -87,10 +88,14 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
   }
 
   async function handleCheckout() {
-    if (!hasDeliveryInfo || checkoutBusy || busyId !== null) {
+    if (!hasDeliveryInfo || !preOrderAccepted || checkoutBusy || busyId !== null) {
       if (!hasDeliveryInfo) {
         setError(
           `Please add your ${missingDeliveryFields.join(', ')} in Profile before checking out.`,
+        )
+      } else if (!preOrderAccepted) {
+        setError(
+          'Please confirm you understand this is a pre-order (dispatches in 2–3 weeks) before checking out.',
         )
       }
       return
@@ -220,9 +225,26 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
               )}
             </div>
 
+            <label className="mb-4 flex cursor-pointer items-start gap-3 rounded-lg border border-[#ff660c]/30 bg-[#ff660c]/10 p-3.5 text-xs leading-relaxed text-slate-200">
+              <input
+                type="checkbox"
+                checked={preOrderAccepted}
+                onChange={(e) => {
+                  setPreOrderAccepted(e.target.checked)
+                  if (e.target.checked) setError('')
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#ff660c]"
+              />
+              <span>
+                I understand this is a <strong className="text-[#ff660c]">pre-order</strong>, full
+                payment is charged now, and my pieces will dispatch in{' '}
+                <strong className="text-white">2–3 weeks</strong> from Lagos.
+              </span>
+            </label>
+
             <button
               type="button"
-              disabled={checkoutBusy || busyId !== null || !hasDeliveryInfo}
+              disabled={checkoutBusy || busyId !== null || !hasDeliveryInfo || !preOrderAccepted}
               onClick={handleCheckout}
               aria-busy={checkoutBusy}
               className="min-h-[48px] w-full flex items-center justify-center gap-2 active:scale-[0.99] transition-transform disabled:cursor-not-allowed disabled:opacity-45"
@@ -234,8 +256,10 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
                 </>
               ) : !hasDeliveryInfo ? (
                 'Add Location Details to Checkout'
+              ) : !preOrderAccepted ? (
+                'Accept Pre-Order Terms to Pay'
               ) : (
-                'Checkout with Paystack'
+                'Complete Pre-Order with Paystack'
               )}
             </button>
             <small>Final order total &amp; shipping are verified server-side on checkout.</small>
