@@ -62,6 +62,8 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData()
     const fileEntry = formData.get('file')
+    const folderRaw = formData.get('folder')
+    const folder = folderRaw === 'story' ? 'story' : 'products'
 
     if (!(fileEntry instanceof File)) {
       throw new ApiError(400, 'An image file is required under the "file" field.', 'MISSING_FILE')
@@ -87,7 +89,7 @@ export async function POST(request: NextRequest) {
     const supabase = createStorageAdminClient()
     await ensureProductImagesBucket(supabase)
 
-    const objectPath = `products/${Date.now()}-${randomUUID()}.${ext}`
+    const objectPath = `${folder}/${Date.now()}-${randomUUID()}.${ext}`
     const buffer = Buffer.from(await fileEntry.arrayBuffer())
 
     const { error: uploadError } = await supabase.storage

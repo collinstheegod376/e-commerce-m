@@ -145,6 +145,7 @@ model Page {
   slug      String   @id // "story", "contact"
   title     String
   content   String   // markdown
+  images    Json     @default("[]") // [{ url: string, caption?: string }]
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("pages")

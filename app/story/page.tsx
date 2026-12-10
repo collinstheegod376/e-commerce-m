@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { prisma } from '@/lib/prisma'
 import { getUser } from '@/lib/auth'
 import { getCartResponse } from '@/lib/cart'
+import { DEFAULT_STORY_IMAGES, getEditorialPage } from '@/lib/pages'
 import { canonicalUrl } from '@/lib/seo'
 import { StorefrontHeader } from '@/components/storefront/StorefrontHeader'
 import { MarkdownContent } from '@/components/storefront/MarkdownContent'
@@ -24,11 +24,14 @@ export default async function StoryPage() {
   const user = await getUser()
 
   const [page, cart] = await Promise.all([
-    prisma.page.findUnique({ where: { slug: 'story' } }),
+    getEditorialPage('story'),
     user ? getCartResponse(user.id) : Promise.resolve({ items: [] }),
   ])
 
   const cartCount = cart.items.reduce((sum, item) => sum + item.qty, 0)
+  const isCustomGallery = page.images.length > 0
+  const galleryImages = isCustomGallery ? page.images : DEFAULT_STORY_IMAGES
+  const [heroImage, ...gridImages] = galleryImages
 
   return (
     <main className="storefront inner-page">
@@ -48,51 +51,62 @@ export default async function StoryPage() {
         />
         <p className="page-kicker">Editorial / Archive</p>
         <div className="page-title-row">
-          <h1>{page?.title ?? 'Our Story'}</h1>
+          <h1>{page.title || 'Our Story'}</h1>
           <span>Maison Kriss Studio</span>
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-8 sm:mt-12 sm:gap-12 lg:grid-cols-12">
           <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-5">
-            <div className="story-visual h-[260px] !p-4 sm:h-[360px] sm:!p-6">
-              <Image
-                src="/assets/hoodie-urban-legacy.jpg"
-                alt="Maison Kriss Urban Legacy Hoodie"
-                width={800}
-                height={800}
-                priority
-                sizes="(max-width: 1024px) 100vw, 42vw"
-                className="h-full w-full object-contain"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              <div className="story-visual h-[140px] !p-3 sm:h-[180px] sm:!p-6">
-                <Image
-                  src="/assets/t-shirt-truth-seeker-v2.jpg"
-                  alt="Truth Seeker Tee"
-                  width={600}
-                  height={600}
-                  sizes="(max-width: 1024px) 50vw, 20vw"
-                  className="h-full w-full object-contain"
-                />
+            {heroImage ? (
+              <figure className="space-y-2">
+                <div className="story-visual h-[280px] overflow-hidden !p-0 sm:h-[400px]">
+                  <Image
+                    src={heroImage.url}
+                    alt={heroImage.caption || 'Maison Kriss Studio editorial visual'}
+                    width={1000}
+                    height={1000}
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 42vw"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                {isCustomGallery && heroImage.caption ? (
+                  <figcaption className="text-xs leading-relaxed tracking-[0.02em] text-slate-400">
+                    {heroImage.caption}
+                  </figcaption>
+                ) : null}
+              </figure>
+            ) : null}
+
+            {gridImages.length > 0 ? (
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                {gridImages.map((img, index) => (
+                  <figure key={`${img.url}-${index}`} className="space-y-1.5">
+                    <div className="story-visual h-[160px] overflow-hidden !p-0 sm:h-[210px]">
+                      <Image
+                        src={img.url}
+                        alt={img.caption || `Maison Kriss editorial image ${index + 2}`}
+                        width={600}
+                        height={600}
+                        sizes="(max-width: 1024px) 50vw, 20vw"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    {isCustomGallery && img.caption ? (
+                      <figcaption className="text-[11px] leading-snug tracking-[0.02em] text-slate-400">
+                        {img.caption}
+                      </figcaption>
+                    ) : null}
+                  </figure>
+                ))}
               </div>
-              <div className="story-visual h-[140px] !p-3 sm:h-[180px] sm:!p-6">
-                <Image
-                  src="/assets/jorts-maison-kriss-product.jpg"
-                  alt="Maison Kriss Jorts"
-                  width={600}
-                  height={600}
-                  sizes="(max-width: 1024px) 50vw, 20vw"
-                  className="h-full w-full object-contain"
-                />
-              </div>
-            </div>
+            ) : null}
           </div>
 
           <div className="min-w-0 break-words [overflow-wrap:anywhere] lg:col-span-7">
             <MarkdownContent
               content={
-                page?.content ??
+                page.content ||
                 'Maison Kriss is an independent contemporary clothing studio.'
               }
             />

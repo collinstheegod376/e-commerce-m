@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { prisma } from '@/lib/prisma'
+import { getEditorialPage } from '@/lib/pages'
 import { getUser } from '@/lib/auth'
 import { getCartResponse } from '@/lib/cart'
 import { buildPaymentFailureSupportLinks, getSupportConfig } from '@/lib/support'
@@ -23,7 +23,7 @@ export default async function ContactPage() {
   const user = await getUser()
 
   const [page, cart] = await Promise.all([
-    prisma.page.findUnique({ where: { slug: 'contact' } }),
+    getEditorialPage('contact'),
     user ? getCartResponse(user.id) : Promise.resolve({ items: [] }),
   ])
 
