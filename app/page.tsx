@@ -9,7 +9,7 @@ import { HeroShowcase } from '@/components/storefront/HeroShowcase'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Maison Kriss — Lagos Contemporary Clothing',
+  title: 'Maison Kriss — Contemporary Clothing',
   description:
     'Members-only Nigerian contemporary design & streetwear studio. Heavyweight garments, editorial craft, and numbered releases.',
   alternates: {

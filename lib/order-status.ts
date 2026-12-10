@@ -22,7 +22,7 @@ export const ORDER_TRACKING_STAGES = [
     key: 'waiting_confirmation',
     label: 'Waiting for Confirmation',
     shortLabel: 'Awaiting Review',
-    description: 'Your order is in queue for Lagos studio review.',
+    description: 'Your order is in queue for studio review.',
   },
   {
     key: 'confirmed',

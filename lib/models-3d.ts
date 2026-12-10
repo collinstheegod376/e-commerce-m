@@ -40,7 +40,7 @@ const EDITORIAL_BY_SLUG: Record<string, ProductEditorialMeta> = {
   },
   'nocturne-zip-mask-shell': {
     eyebrow: 'Technical Outerwear / 05',
-    features: ['Concealed Storm Mask', 'Articulated Sleeves', 'Weather Shell', 'Lagos Nocturne'],
+    features: ['Concealed Storm Mask', 'Articulated Sleeves', 'Weather Shell', 'Nocturne Edition'],
   },
   'lagos-archive-utility-tote': {
     eyebrow: 'Archive Object / 06',
@@ -54,6 +54,6 @@ export function getProductEditorialMeta(slug: string, index = 0): ProductEditori
 
   return {
     eyebrow: `Maison Kriss Archive / ${String(index + 1).padStart(2, '0')}`,
-    features: ['Lagos Studio Cut', 'Heavyweight Craft', 'Small Batch Run', 'Members Exclusive'],
+    features: ['Studio Cut', 'Heavyweight Craft', 'Small Batch Run', 'Members Exclusive'],
   }
 }

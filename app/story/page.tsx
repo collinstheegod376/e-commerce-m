@@ -12,9 +12,9 @@ import { Breadcrumbs } from '@/components/storefront/Breadcrumbs'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Our Story — Maison Kriss Lagos Studio',
+  title: 'Our Story — Maison Kriss Studio',
   description:
-    'Discover the story behind Maison Kriss, an independent Nigerian contemporary clothing and object studio in Lagos crafting heavyweight garments in numbered runs.',
+    'Discover the story behind Maison Kriss, an independent contemporary clothing and object studio crafting heavyweight garments in numbered runs.',
   alternates: {
     canonical: canonicalUrl('/story'),
   },
@@ -49,7 +49,7 @@ export default async function StoryPage() {
         <p className="page-kicker">Editorial / Archive</p>
         <div className="page-title-row">
           <h1>{page?.title ?? 'Our Story'}</h1>
-          <span>Lagos Studio</span>
+          <span>Maison Kriss Studio</span>
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-8 sm:mt-12 sm:gap-12 lg:grid-cols-12">
@@ -93,7 +93,7 @@ export default async function StoryPage() {
             <MarkdownContent
               content={
                 page?.content ??
-                'Maison Kriss is an independent Nigerian contemporary clothing studio based in Lagos.'
+                'Maison Kriss is an independent contemporary clothing studio.'
               }
             />
             <div className="mt-8 flex flex-wrap items-center gap-4 sm:mt-10 sm:gap-6">

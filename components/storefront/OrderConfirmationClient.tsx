@@ -247,7 +247,7 @@ export function OrderConfirmationClient({ order }: OrderConfirmationClientProps)
                 ? 'We are confirming your Paystack transaction right now. This page updates automatically as soon as payment clears.'
                 : isFailed
                   ? 'It looks like this payment did not go through. No items have been dispatched — you can return to your cart to retry checkout.'
-                  : 'We have received your order and our Lagos studio team is on it. Track every milestone below or anytime from your Profile page.'}
+                  : 'We have received your order and our studio team is on it. Track every milestone below or anytime from your Profile page.'}
             </p>
 
             {/* Email Receipt Notice */}

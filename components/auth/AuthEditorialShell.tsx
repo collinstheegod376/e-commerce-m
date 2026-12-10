@@ -167,7 +167,7 @@ export function AuthEditorialShell({
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-2 border border-white/12 bg-[#041b26] px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[#94a3b8] sm:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-[#ff660c]" aria-hidden="true" />
-              Members Only · Lagos
+              Members Only · Studio
             </span>
 
             <button
@@ -269,7 +269,7 @@ export function AuthEditorialShell({
         <div className="mt-8 flex items-center justify-between border-t border-white/10 pt-4 text-[11px] uppercase tracking-[0.18em] text-[#94a3b8]">
           <span className="inline-flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-[#ff660c]" aria-hidden="true" />
-            Members Only · Lagos Studio
+            Members Only · Maison Kriss Studio
           </span>
           <span className="font-semibold text-[#ff660c]">11 NOV</span>
         </div>
@@ -342,7 +342,7 @@ export function AuthEditorialShell({
           <div className="relative z-10 mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5 text-[11px] uppercase tracking-[0.18em] text-[#94a3b8] lg:mt-16">
             <span className="inline-flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-[#ff660c]" aria-hidden="true" />
-              Lagos Studio · Private Archive
+              Maison Kriss Studio · Private Archive
             </span>
             <span className="text-slate-400">Studio Lookbooks · Numbered Drops</span>
           </div>

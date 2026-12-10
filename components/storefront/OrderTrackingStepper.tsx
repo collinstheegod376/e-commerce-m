@@ -54,10 +54,10 @@ function getStageTimestamp(
 function getNextStepGuidance(status: string, estimatedDelivery?: string | null): string {
   switch (status) {
     case 'pending':
-      return 'Awaiting payment verification from Paystack. Once confirmed, your order enters our Lagos studio review queue automatically.'
+      return 'Awaiting payment verification from Paystack. Once confirmed, your order enters our studio review queue automatically.'
     case 'paid':
     case 'waiting_confirmation':
-      return 'Next step: Our Lagos studio team will review and confirm your order. This tracker updates automatically as your pieces move forward.'
+      return 'Next step: Our studio team will review and confirm your order. This tracker updates automatically as your pieces move forward.'
     case 'confirmed':
       return 'Next step: Your order is confirmed and being prepared for dispatch. You will see it move to Sent Out once handed to our courier.'
     case 'sent_out':
@@ -70,7 +70,7 @@ function getNextStepGuidance(status: string, estimatedDelivery?: string | null):
     case 'failed':
       return 'Payment was not completed for this order. You can return to your cart to try again.'
     case 'cancelled':
-      return 'This order has been cancelled. Reach out to our Lagos studio desk if you have any questions.'
+      return 'This order has been cancelled. Reach out to our studio desk if you have any questions.'
     case 'refunded':
       return 'This order has been refunded. Please allow standard bank processing time for funds to reflect.'
     case 'abandoned':

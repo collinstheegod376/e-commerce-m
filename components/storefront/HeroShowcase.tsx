@@ -441,7 +441,7 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
 
                   <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-300">
                     <span className="text-[#ff660c]">Pre-Order</span> · Full payment reserves your
-                    piece · Dispatches in 2–3 weeks from Lagos
+                    piece · Dispatches in 2–3 weeks
                   </p>
 
                   {/* Primary & Secondary CTAs */}
@@ -588,7 +588,7 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
 
       {/* Full Storefront Collection Grid */}
       <section id="catalog" className="page-shell !pt-16">
-        <p className="page-kicker">Lagos Studio / Active Collection</p>
+        <p className="page-kicker">Maison Kriss Studio / Active Collection</p>
         <div className="page-title-row">
           <h2>Collection</h2>
           <span>{String(filteredProducts.length).padStart(2, '0')} pieces</span>

@@ -11,9 +11,9 @@ import { Breadcrumbs } from '@/components/storefront/Breadcrumbs'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Contact & Client Services — Maison Kriss Lagos',
+  title: 'Contact & Client Services — Maison Kriss',
   description:
-    'Contact Maison Kriss Client Services in Lagos via WhatsApp, email, or studio phone for sizing, dispatch, delivery, and order support.',
+    'Contact Maison Kriss Client Services via WhatsApp, email, or studio phone for sizing, dispatch, delivery, and order support.',
   alternates: {
     canonical: canonicalUrl('/contact'),
   },
@@ -47,7 +47,7 @@ export default async function ContactPage() {
             { label: 'Contact', href: '/contact' },
           ]}
         />
-        <p className="page-kicker">Client Services / Lagos</p>
+        <p className="page-kicker">Client Services / Studio</p>
         <div className="page-title-row">
           <h1>{page?.title ?? 'Contact'}</h1>
           <span>Direct Concierge</span>

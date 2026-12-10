@@ -263,7 +263,7 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
               <span>
                 I understand this is a <strong className="text-[#ff660c]">pre-order</strong>, full
                 payment is charged now, and my pieces will dispatch in{' '}
-                <strong className="text-white">2–3 weeks</strong> from Lagos.
+                <strong className="text-white">2–3 weeks</strong>.
               </span>
             </label>
 

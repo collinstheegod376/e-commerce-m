@@ -3,7 +3,7 @@ import { canonicalUrl, NOINDEX_ROBOTS } from '@/lib/seo'
 
 export const metadata: Metadata = {
   title: 'Create Member Account — Maison Kriss',
-  description: 'Create your Maison Kriss membership account to access the Lagos studio archive.',
+  description: 'Create your Maison Kriss membership account to access the studio archive.',
   alternates: { canonical: canonicalUrl('/signup') },
   robots: NOINDEX_ROBOTS,
 }

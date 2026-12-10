@@ -303,7 +303,7 @@ export function ProfileClient({ profile, orders }: ProfileClientProps) {
                     className="min-w-0 text-base sm:text-[0.95rem]"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder="Lagos"
+                    placeholder="City"
                   />
                 </label>
 
@@ -313,7 +313,7 @@ export function ProfileClient({ profile, orders }: ProfileClientProps) {
                     className="min-w-0 text-base sm:text-[0.95rem]"
                     value={stateRegion}
                     onChange={(e) => setStateRegion(e.target.value)}
-                    placeholder="Lagos State"
+                    placeholder="State / Region"
                   />
                 </label>
 

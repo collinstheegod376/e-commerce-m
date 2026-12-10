@@ -260,14 +260,14 @@ function buildReceiptHtml(order: FullOrder): string {
   const paidDate = formatLagosDate(order.paidAt ?? new Date())
   return buildBrandedOrderEmailHtml(order, {
     title: `Thank you for your Maison Kriss order ${order.reference}`,
-    eyebrow: 'Maison Kriss · Lagos',
+    eyebrow: 'Maison Kriss · Studio',
     headline: 'Thank You for Your Order',
     statusBadge: 'Paid · Waiting for Confirmation',
     introParagraph:
-      'Thank you for shopping with Maison Kriss. Your payment has been received and verified. Your order is now <strong>Paid</strong> and <strong>Waiting for Confirmation</strong> from our Lagos studio.',
+      'Thank you for shopping with Maison Kriss. Your payment has been received and verified. Your order is now <strong>Paid</strong> and <strong>Waiting for Confirmation</strong> from our studio.',
     stageCalloutTitle: 'What Happens Next',
     stageCalloutBody:
-      'Our Lagos studio team is reviewing your order details and verifying your pieces. You will receive another email as soon as your order is confirmed and again once it has been sent out for delivery.',
+      'Our studio team is reviewing your order details and verifying your pieces. You will receive another email as soon as your order is confirmed and again once it has been sent out for delivery.',
     dateLabel: 'Paid (WAT)',
     dateValue: paidDate,
   })
@@ -285,14 +285,14 @@ function getStatusUpdateEmailSpec(
       subject: `Thank you for your Maison Kriss order ${order.reference}`,
       html: buildBrandedOrderEmailHtml(order, {
         title: `Thank you for your Maison Kriss order ${order.reference}`,
-        eyebrow: 'Maison Kriss · Lagos',
+        eyebrow: 'Maison Kriss · Studio',
         headline: 'Thank You for Your Order',
         statusBadge: 'Paid · Waiting for Confirmation',
         introParagraph:
-          'Thank you for your order with Maison Kriss. Your payment has been verified and your order is now <strong>Paid</strong> and <strong>Waiting for Confirmation</strong> from our Lagos studio.',
+          'Thank you for your order with Maison Kriss. Your payment has been verified and your order is now <strong>Paid</strong> and <strong>Waiting for Confirmation</strong> from our studio.',
         stageCalloutTitle: 'Current Stage: Paid & Waiting for Confirmation',
         stageCalloutBody:
-          'Our Lagos studio team is reviewing your order and will confirm it shortly. We will keep you updated at every step.',
+          'Our studio team is reviewing your order and will confirm it shortly. We will keep you updated at every step.',
         estimatedDelivery: opts?.estimatedDelivery,
         note: opts?.note,
         dateLabel: 'Paid (WAT)',
@@ -310,10 +310,10 @@ function getStatusUpdateEmailSpec(
         headline: 'Your Order Is Confirmed',
         statusBadge: 'Confirmed',
         introParagraph:
-          'Great news — our Lagos studio has reviewed and <strong>confirmed</strong> your order. Your pieces are now being carefully prepared and packaged for dispatch.',
+          'Great news — our studio has reviewed and <strong>confirmed</strong> your order. Your pieces are now being carefully prepared and packaged for dispatch.',
         stageCalloutTitle: 'Current Stage: Confirmed & Preparing',
         stageCalloutBody:
-          'We are performing final quality checks and packaging your order at our Lagos studio. You will receive a dispatch email the moment your courier picks it up.',
+          'We are performing final quality checks and packaging your order at our studio. You will receive a dispatch email the moment your courier picks it up.',
         estimatedDelivery: opts?.estimatedDelivery,
         note: opts?.note,
         dateLabel: 'Updated (WAT)',
@@ -331,7 +331,7 @@ function getStatusUpdateEmailSpec(
         headline: 'Your Order Has Been Sent Out',
         statusBadge: 'Sent Out',
         introParagraph:
-          'Your Maison Kriss order has left our Lagos studio and has been <strong>sent out</strong> with our delivery courier.',
+          'Your Maison Kriss order has left our studio and has been <strong>sent out</strong> with our delivery courier.',
         stageCalloutTitle: 'Current Stage: Sent Out for Delivery',
         stageCalloutBody:
           'Your package is on its way to your delivery address. Please keep your phone reachable for our courier.',
@@ -481,11 +481,11 @@ function buildAuthConfirmationHtml(params: AuthConfirmationEmailParams): string 
   const displayName = params.name?.trim() || params.to.split('@')[0] || 'Client'
   return buildBrandedAuthEmailHtml({
     title: 'Confirm your Maison Kriss account',
-    eyebrow: 'Maison Kriss · Lagos Studio',
+    eyebrow: 'Maison Kriss · Studio',
     headline: 'Confirm Your Account',
     greeting: `Hello ${displayName},`,
     bodyParagraph:
-      'Welcome to Maison Kriss. Our Lagos studio is pleased to have you with us — please confirm your email address to activate your account, save your delivery details, and follow every order from studio review to doorstep delivery.',
+      'Welcome to Maison Kriss. Our studio is pleased to have you with us — please confirm your email address to activate your account, save your delivery details, and follow every order from studio review to doorstep delivery.',
     ctaLabel: 'Confirm Account →',
     ctaUrl: params.confirmUrl,
   })

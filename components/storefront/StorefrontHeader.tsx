@@ -177,7 +177,7 @@ export function StorefrontHeader({
   return (
     <>
       <div className="w-full border-b border-[#ff660c]/30 bg-[#ff660c] px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-[#01121a] sm:text-[11px] sm:tracking-[0.2em]">
-        Pre-Order Live · Full Payment Reserves Your Piece · Dispatches in 2–3 Weeks from Lagos
+        Pre-Order Live · Full Payment Reserves Your Piece · Dispatches in 2–3 Weeks
       </div>
       <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#01121a]/90 backdrop-blur-md transition-all duration-300">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-8 sm:py-4 lg:px-12">
@@ -325,7 +325,7 @@ export function StorefrontHeader({
           {/* Editorial Brush Brand Centerpiece */}
           <div className="mb-6 border-b border-white/10 pb-5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#ff660c]">
-              Lagos Contemporary Studio
+              Maison Kriss Contemporary Studio
             </p>
             <p className="font-brush [font-family:var(--font-brush)] mt-1.5 text-3xl tracking-wide text-[#f8fafc]">
               MAISON KRISS
@@ -429,7 +429,7 @@ export function StorefrontHeader({
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-[11px] uppercase tracking-[0.16em] text-[#94a3b8]">
             <span className="inline-flex items-center gap-2">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff660c]" aria-hidden="true" />
-              Lagos Studio · 11 NOV Edition
+              Maison Kriss Studio · 11 NOV Edition
             </span>
             <span className="font-semibold text-[#ff660c]">MK</span>
           </div>

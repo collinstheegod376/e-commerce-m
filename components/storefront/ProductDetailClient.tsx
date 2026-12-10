@@ -272,7 +272,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               <span className="font-bold uppercase tracking-[0.14em] text-[#ff660c]">
                 Pre-Order Drop
               </span>{' '}
-              — Full payment reserves your numbered piece. Dispatches in 2–3 weeks from Lagos.
+              — Full payment reserves your numbered piece. Dispatches in 2–3 weeks.
             </div>
 
             {availableColors.length > 0 ? (

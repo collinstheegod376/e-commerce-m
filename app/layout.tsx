@@ -12,7 +12,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(CANONICAL_ORIGIN),
-  title: "Maison Kriss — Lagos Contemporary Clothing",
+  title: "Maison Kriss — Contemporary Clothing",
   description:
     "Members-only Nigerian contemporary design & streetwear studio. Heavyweight garments, editorial craft, and numbered releases.",
   icons: {

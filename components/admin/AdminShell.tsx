@@ -140,7 +140,7 @@ export function AdminShell({ adminName, adminEmail, children }: AdminShellProps)
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#ff5331]" />
             <span className="text-[11px] sm:text-xs uppercase tracking-[0.08em] text-[#6a6a6a] truncate">
-              Lagos Operations · Locked Admin Zone
+              Studio Operations · Locked Admin Zone
             </span>
           </div>
 
