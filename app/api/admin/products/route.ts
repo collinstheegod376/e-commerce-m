@@ -8,8 +8,16 @@ import { ApiError, handleRouteError } from '@/lib/http'
 
 const PAGE_SIZE = 25
 
+const productColorSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  hex: z.string().trim().regex(/^#[0-9a-fA-F]{3,6}$/, 'Hex must be a valid color code'),
+  images: z.array(z.string().trim().min(1)).default([]),
+})
+
 const initialVariantSchema = z.object({
   size: z.string().trim().min(1, 'Size is required').max(40),
+  color: z.string().trim().max(60).optional().default(''),
+  colorHex: z.string().trim().max(20).nullable().optional(),
   sku: z.string().trim().max(80).nullable().optional(),
   stockQty: z.number().int().min(0).nullable().optional(),
 })
@@ -30,6 +38,7 @@ const createProductSchema = z
     images: z
       .array(z.string().trim().min(1, 'Image URL cannot be empty'))
       .min(1, 'Upload at least 1 main show image.'),
+    colors: z.array(productColorSchema).optional(),
     variants: z.array(initialVariantSchema).max(30).optional(),
   })
   .refine((v) => v.priceKobo !== undefined || v.priceNaira !== undefined, {
@@ -98,6 +107,8 @@ export async function POST(request: NextRequest) {
 
     const variants = (body.variants ?? []).map((v) => ({
       size: v.size,
+      color: v.color ?? '',
+      colorHex: v.colorHex && v.colorHex.length > 0 ? v.colorHex : null,
       sku: v.sku && v.sku.length > 0 ? v.sku : null,
       stockQty: v.stockQty === undefined ? null : v.stockQty,
     }))
@@ -111,6 +122,9 @@ export async function POST(request: NextRequest) {
           priceKobo,
           active: body.active ?? true,
           images: body.images ?? [],
+          ...(body.colors !== undefined
+            ? { colors: body.colors as Prisma.InputJsonValue }
+            : {}),
           ...(variants.length > 0
             ? {
                 variants: {

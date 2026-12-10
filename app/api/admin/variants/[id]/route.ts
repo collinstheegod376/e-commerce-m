@@ -6,6 +6,8 @@ import { ApiError, handleRouteError } from '@/lib/http'
 
 const patchVariantSchema = z.object({
   size: z.string().trim().min(1).max(40).optional(),
+  color: z.string().trim().max(60).optional(),
+  colorHex: z.string().trim().max(20).nullable().optional(),
   sku: z.string().trim().max(80).nullable().optional(),
   stockQty: z.number().int().min(0).nullable().optional(),
 })
@@ -23,6 +25,10 @@ export async function PATCH(
       where: { id },
       data: {
         ...(body.size !== undefined ? { size: body.size } : {}),
+        ...(body.color !== undefined ? { color: body.color } : {}),
+        ...(body.colorHex !== undefined
+          ? { colorHex: body.colorHex && body.colorHex.length > 0 ? body.colorHex : null }
+          : {}),
         ...(body.sku !== undefined ? { sku: body.sku && body.sku.length > 0 ? body.sku : null } : {}),
         ...(body.stockQty !== undefined ? { stockQty: body.stockQty } : {}),
       },

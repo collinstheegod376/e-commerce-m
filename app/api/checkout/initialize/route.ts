@@ -12,6 +12,7 @@ import { checkRateLimit, extractClientIp, rateLimitHeaders } from '@/lib/rate-li
 import { getSupportConfig } from '@/lib/support'
 import { getMissingDeliveryFields } from '@/lib/money'
 import { handleRouteError, jsonError } from '@/lib/http'
+import { parseProductColors, resolveColorHex } from '@/lib/product-colors'
 
 /**
  * POST /api/checkout/initialize -> { authorizationUrl: string, reference: string }
@@ -66,7 +67,11 @@ export async function POST(request: NextRequest) {
     const variantIds = cart.items.map((item) => item.variantId)
     const variants = await prisma.productVariant.findMany({
       where: { id: { in: variantIds } },
-      include: { product: { select: { id: true, name: true, priceKobo: true, active: true } } },
+      include: {
+        product: {
+          select: { id: true, name: true, priceKobo: true, active: true, colors: true },
+        },
+      },
     })
     const variantMap = new Map(variants.map((v) => [v.id, v]))
 
@@ -74,6 +79,8 @@ export async function POST(request: NextRequest) {
       variantId: string
       productNameSnap: string
       sizeSnap: string
+      colorSnap: string | null
+      colorHexSnap: string | null
       unitPriceKobo: number
       qty: number
     }> = []
@@ -89,22 +96,29 @@ export async function POST(request: NextRequest) {
           'PRODUCT_UNAVAILABLE',
         )
       }
+      const variantLabel = variant.color
+        ? `${variant.size} · ${variant.color}`
+        : variant.size
       if (variant.stockQty !== null) {
         if (variant.stockQty <= 0) {
           return jsonError(
             400,
-            `${variant.product.name} (${variant.size}) is out of stock.`,
+            `${variant.product.name} (${variantLabel}) is out of stock.`,
             'OUT_OF_STOCK',
           )
         }
         if (line.qty > variant.stockQty) {
           return jsonError(
             400,
-            `Only ${variant.stockQty} left for ${variant.product.name} (${variant.size}).`,
+            `Only ${variant.stockQty} left for ${variant.product.name} (${variantLabel}).`,
             'INSUFFICIENT_STOCK',
           )
         }
       }
+
+      const parsedColors = parseProductColors(variant.product.colors)
+      const colorSnap = variant.color?.trim() ? variant.color.trim() : null
+      const colorHexSnap = resolveColorHex(parsedColors, variant.color, variant.colorHex)
 
       const unitPriceKobo = variant.product.priceKobo
       subtotalKobo += unitPriceKobo * line.qty
@@ -112,6 +126,8 @@ export async function POST(request: NextRequest) {
         variantId: variant.id,
         productNameSnap: variant.product.name,
         sizeSnap: variant.size,
+        colorSnap,
+        colorHexSnap,
         unitPriceKobo,
         qty: line.qty,
       })

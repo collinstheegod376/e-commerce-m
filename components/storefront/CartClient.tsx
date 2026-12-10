@@ -67,6 +67,30 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
     }
   }
 
+  async function handleChangeVariant(itemId: string, nextVariantId: string) {
+    if (checkoutBusy || busyId !== null) return
+    setBusyId(itemId)
+    setError('')
+    setNotice('')
+    try {
+      const res = await fetch(`/api/cart/items/${itemId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ variantId: nextVariantId }),
+      })
+      const data = (await res.json()) as CartResponse & { error?: string }
+      if (!res.ok) {
+        setError(data.error || 'Could not switch item color.')
+        return
+      }
+      syncCart(data)
+    } catch {
+      setError('Network error while switching color.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   async function handleRemove(itemId: string) {
     if (checkoutBusy || busyId !== null) return
     setBusyId(itemId)
@@ -173,6 +197,7 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
                 index={idx}
                 busy={busyId === item.id || checkoutBusy}
                 onUpdateQty={handleUpdateQty}
+                onChangeVariant={handleChangeVariant}
                 onRemove={handleRemove}
               />
             ))}

@@ -167,9 +167,10 @@ async function main() {
     for (const v of item.variants) {
       await prisma.productVariant.upsert({
         where: {
-          productId_size: {
+          productId_size_color: {
             productId: product.id,
             size: v.size,
+            color: '',
           },
         },
         update: {

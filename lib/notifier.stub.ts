@@ -9,6 +9,8 @@ export interface FullOrderItem {
   variantId: string
   productNameSnap: string
   sizeSnap: string
+  colorSnap?: string | null
+  colorHexSnap?: string | null
   unitPriceKobo: number
   qty: number
 }

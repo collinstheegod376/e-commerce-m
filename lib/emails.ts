@@ -44,11 +44,19 @@ function buildItemRowsHtml(order: FullOrder): string {
     .map((item) => {
       const unitFormatted = formatNaira(item.unitPriceKobo, { showDecimals: true })
       const lineFormatted = formatNaira(item.unitPriceKobo * item.qty, { showDecimals: true })
+      const colorName = item.colorSnap?.trim()
+      const swatchHex =
+        item.colorHexSnap && /^#[0-9a-fA-F]{3,6}$/.test(item.colorHexSnap.trim())
+          ? item.colorHexSnap.trim()
+          : '#1e293b'
+      const colorHtml = colorName
+        ? ` &middot; Color: <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${escapeHtml(swatchHex)};border:1px solid #cbd5e1;vertical-align:middle;margin:0 4px 1px 2px;"></span>${escapeHtml(colorName)}`
+        : ''
       return `
         <tr>
           <td style="padding:12px 0;border-bottom:1px solid #e5e7eb;font-size:14px;color:#01121a;">
             <strong>${escapeHtml(item.productNameSnap)}</strong><br/>
-            <span style="color:#5b6770;font-size:12px;">Size: ${escapeHtml(item.sizeSnap)}</span>
+            <span style="color:#5b6770;font-size:12px;">Size: ${escapeHtml(item.sizeSnap)}${colorHtml}</span>
           </td>
           <td style="padding:12px 8px;border-bottom:1px solid #e5e7eb;text-align:center;font-size:14px;color:#33414a;">
             ${item.qty}

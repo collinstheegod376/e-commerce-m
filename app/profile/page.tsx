@@ -72,12 +72,17 @@ export default async function ProfilePage() {
             paidAt: o.paidAt ? o.paidAt.toISOString() : null,
             shippingAddressText: formatShippingAddress(o.shippingAddress),
             itemsSummary: o.items
-              .map((i) => `${i.qty}× ${i.productNameSnap} (${i.sizeSnap})`)
+              .map(
+                (i) =>
+                  `${i.qty}× ${i.productNameSnap} (${i.sizeSnap}${i.colorSnap ? ` · ${i.colorSnap}` : ''})`,
+              )
               .join(', '),
             items: o.items.map((i) => ({
               id: i.id,
               productNameSnap: i.productNameSnap,
               sizeSnap: i.sizeSnap,
+              colorSnap: i.colorSnap,
+              colorHexSnap: i.colorHexSnap,
               unitPriceKobo: i.unitPriceKobo,
               qty: i.qty,
             })),

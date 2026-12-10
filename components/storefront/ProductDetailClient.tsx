@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -13,7 +13,14 @@ import {
 } from 'lucide-react'
 import { formatNairaCompact } from '@/lib/money'
 import { getProductEditorialMeta } from '@/lib/models-3d'
-import { SizeSelector } from '@/components/storefront/SizeSelector'
+import { parseProductColors, resolveImagesForColor } from '@/lib/product-colors'
+import {
+  SizeSelector,
+  deriveAvailableColors,
+  getVariantsForColor,
+  pickInitialColor,
+  pickVariantForColor,
+} from '@/components/storefront/SizeSelector'
 import { QtyStepper } from '@/components/storefront/QtyStepper'
 import { AddToCart } from '@/components/storefront/AddToCart'
 import type { StorefrontProduct } from '@/components/storefront/ProductCard'
@@ -23,26 +30,53 @@ interface ProductDetailClientProps {
 }
 
 export function ProductDetailClient({ product }: ProductDetailClientProps) {
-  const images =
-    product.images.length > 0 ? product.images : ['/assets/57c8a.png']
-
-  const firstAvailable =
-    product.variants.find((v) => v.stockQty === null || v.stockQty > 0) ??
-    product.variants[0] ??
-    null
-  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
-    firstAvailable?.id ?? null,
+  const parsedColors = useMemo(() => parseProductColors(product.colors), [product.colors])
+  const availableColors = useMemo(
+    () => deriveAvailableColors(product.colors, product.variants),
+    [product.colors, product.variants],
   )
+
+  const [selectedColor, setSelectedColor] = useState<string | null>(() =>
+    pickInitialColor(availableColors, product.variants),
+  )
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => {
+    const initialColor = pickInitialColor(availableColors, product.variants)
+    return pickVariantForColor(product.variants, initialColor)?.id ?? null
+  })
   const [qty, setQty] = useState(1)
   const [activeImageIdx, setActiveImageIdx] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [lightboxZoomed, setLightboxZoomed] = useState(false)
 
-  const selectedVariant = product.variants.find((v) => v.id === selectedVariantId) ?? null
+  const colorVariants = useMemo(
+    () => getVariantsForColor(product.variants, selectedColor),
+    [product.variants, selectedColor],
+  )
+  const resolvedImages = useMemo(
+    () => resolveImagesForColor(product.images, parsedColors, selectedColor),
+    [product.images, parsedColors, selectedColor],
+  )
+  const images =
+    resolvedImages.length > 0 ? resolvedImages : ['/assets/57c8a.png']
+
+  const selectedVariant = colorVariants.find((v) => v.id === selectedVariantId) ?? null
   const outOfStock =
     !selectedVariant || (selectedVariant.stockQty !== null && selectedVariant.stockQty <= 0)
   const meta = getProductEditorialMeta(product.slug)
   const maxQty = selectedVariant?.stockQty ?? null
+
+  function handleSelectColor(nextColor: string) {
+    setSelectedColor(nextColor)
+    const nextVariant = pickVariantForColor(
+      product.variants,
+      nextColor,
+      selectedVariant?.size ?? null,
+    )
+    setSelectedVariantId(nextVariant?.id ?? null)
+    setActiveImageIdx(0)
+    setLightboxZoomed(false)
+    setQty(1)
+  }
 
   const safeImageIdx = Math.min(activeImageIdx, images.length - 1)
   const currentImage = images[safeImageIdx]
@@ -241,12 +275,76 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               — Full payment reserves your numbered piece. Dispatches in 2–3 weeks from Lagos.
             </div>
 
+            {availableColors.length > 0 ? (
+              <div>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
+                    Select Color
+                  </p>
+                  {selectedColor ? (
+                    <span className="text-xs font-semibold text-white">
+                      {selectedColor}
+                    </span>
+                  ) : null}
+                </div>
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="radiogroup"
+                  aria-label="Select color"
+                >
+                  {availableColors.map((colorOpt) => {
+                    const isSelected =
+                      selectedColor?.toLowerCase() === colorOpt.name.toLowerCase()
+                    const variantsForOpt = getVariantsForColor(
+                      product.variants,
+                      colorOpt.name,
+                    )
+                    const colorAllOos =
+                      variantsForOpt.length > 0 &&
+                      variantsForOpt.every(
+                        (v) => v.stockQty !== null && v.stockQty <= 0,
+                      )
+                    return (
+                      <button
+                        key={colorOpt.name}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        onClick={() => handleSelectColor(colorOpt.name)}
+                        className={[
+                          'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-all duration-200 active:scale-95',
+                          isSelected
+                            ? 'border-[#ff660c] bg-[#ff660c]/15 text-white ring-1 ring-[#ff660c]/40 shadow-[0_0_12px_rgba(255,102,12,0.2)]'
+                            : 'border-white/15 bg-[#01121a] text-slate-200 hover:border-[#ff660c]/70 hover:text-white',
+                          colorAllOos ? 'opacity-55' : '',
+                        ].join(' ')}
+                        title={
+                          colorAllOos
+                            ? `${colorOpt.name} (Out of stock)`
+                            : colorOpt.name
+                        }
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 rounded-full border border-white/30"
+                          style={{ backgroundColor: colorOpt.hex }}
+                        />
+                        <span className={colorAllOos ? 'line-through' : ''}>
+                          {colorOpt.name}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : null}
+
             <div>
               <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
                 Select Size
               </p>
               <SizeSelector
-                variants={product.variants}
+                variants={colorVariants}
                 selectedId={selectedVariantId}
                 onSelect={(id) => {
                   setSelectedVariantId(id)

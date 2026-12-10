@@ -79,6 +79,8 @@ export default async function OrderConfirmationPage({
               id: item.id,
               productNameSnap: item.productNameSnap,
               sizeSnap: item.sizeSnap,
+              colorSnap: item.colorSnap,
+              colorHexSnap: item.colorHexSnap,
               unitPriceKobo: item.unitPriceKobo,
               qty: item.qty,
             })),

@@ -23,6 +23,8 @@ interface ProfileOrderItem {
   id: string
   productNameSnap: string
   sizeSnap: string
+  colorSnap?: string | null
+  colorHexSnap?: string | null
   unitPriceKobo: number
   qty: number
 }
@@ -498,8 +500,26 @@ export function ProfileClient({ profile, orders }: ProfileClientProps) {
                                       <p className="break-words font-semibold text-[#f8fafc]">
                                         {item.productNameSnap}
                                       </p>
-                                      <p className="text-[11px] uppercase tracking-[0.1em] text-slate-400">
-                                        Size {item.sizeSnap} · Qty {item.qty}
+                                      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] uppercase tracking-[0.1em] text-slate-400">
+                                        <span>Size {item.sizeSnap}</span>
+                                        {item.colorSnap ? (
+                                          <>
+                                            <span aria-hidden="true">·</span>
+                                            <span className="inline-flex items-center gap-1.5 text-slate-300">
+                                              <span
+                                                aria-hidden="true"
+                                                className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-white/30"
+                                                style={{
+                                                  backgroundColor:
+                                                    item.colorHexSnap || '#1e293b',
+                                                }}
+                                              />
+                                              <span>{item.colorSnap}</span>
+                                            </span>
+                                          </>
+                                        ) : null}
+                                        <span aria-hidden="true">·</span>
+                                        <span>Qty {item.qty}</span>
                                       </p>
                                     </div>
                                     <span className="shrink-0 font-semibold text-slate-200">

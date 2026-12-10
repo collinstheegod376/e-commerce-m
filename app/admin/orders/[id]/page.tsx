@@ -70,31 +70,51 @@ export default async function AdminOrderDetailPage({
         <div className="border border-[#e2e2de] bg-white p-6 lg:col-span-8 space-y-6">
           <div>
             <h2 className="text-sm font-bold uppercase tracking-[0.06em]">
-              Order Items (Price &amp; Size Snapshots)
+              Order Items (Price, Size &amp; Color Snapshots)
             </h2>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[#e2e2de] text-[11px] uppercase text-[#6a6a6a]">
                   <tr>
-                    <th className="pb-2.5 font-medium">Product Snapshot</th>
-                    <th className="pb-2.5 font-medium">Size</th>
-                    <th className="pb-2.5 font-medium text-right">Unit Price</th>
-                    <th className="pb-2.5 font-medium text-right">Qty</th>
+                    <th className="pb-2.5 pr-3 font-medium">Product Snapshot</th>
+                    <th className="pb-2.5 pr-3 font-medium">Size</th>
+                    <th className="pb-2.5 pr-3 font-medium">Color</th>
+                    <th className="pb-2.5 pr-3 font-medium text-right">Unit Price</th>
+                    <th className="pb-2.5 pr-3 font-medium text-right">Qty</th>
                     <th className="pb-2.5 font-medium text-right">Line Total</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f0f0ec]">
                   {order.items.map((item) => (
                     <tr key={item.id}>
-                      <td className="py-3 font-medium text-[#030304]">
+                      <td className="py-3 pr-3 font-medium text-[#030304]">
                         {item.productNameSnap}
                       </td>
-                      <td className="py-3 text-[#4a4a4a]">{item.sizeSnap}</td>
-                      <td className="py-3 text-right text-[#4a4a4a]">
+                      <td className="py-3 pr-3 whitespace-nowrap text-[#4a4a4a]">
+                        {item.sizeSnap}
+                      </td>
+                      <td className="py-3 pr-3 whitespace-nowrap">
+                        {item.colorSnap ? (
+                          <span className="inline-flex items-center gap-1.5 border border-[#e2e2de] bg-[#fafaf8] px-2 py-0.5 text-[11px] font-medium text-[#030304]">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#c8c8c4]"
+                              style={{
+                                backgroundColor: item.colorHexSnap || '#0a0a0a',
+                              }}
+                            />
+                            <span>{item.colorSnap}</span>
+                          </span>
+                        ) : (
+                          <span className="text-[#8a8a8a]">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-3 text-right whitespace-nowrap text-[#4a4a4a]">
                         {formatNaira(item.unitPriceKobo)}
                       </td>
-                      <td className="py-3 text-right text-[#4a4a4a]">{item.qty}</td>
-                      <td className="py-3 text-right font-semibold text-[#030304]">
+                      <td className="py-3 pr-3 text-right whitespace-nowrap text-[#4a4a4a]">
+                        {item.qty}
+                      </td>
+                      <td className="py-3 text-right whitespace-nowrap font-semibold text-[#030304]">
                         {formatNaira(item.unitPriceKobo * item.qty)}
                       </td>
                     </tr>

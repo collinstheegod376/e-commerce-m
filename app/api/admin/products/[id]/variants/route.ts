@@ -6,6 +6,8 @@ import { ApiError, handleRouteError } from '@/lib/http'
 
 const createVariantSchema = z.object({
   size: z.string().trim().min(1, 'Size is required').max(40),
+  color: z.string().trim().max(60).optional().default(''),
+  colorHex: z.string().trim().max(20).nullable().optional(),
   sku: z.string().trim().max(80).nullable().optional(),
   stockQty: z.number().int().min(0).nullable().optional(),
 })
@@ -32,6 +34,8 @@ export async function POST(
       data: {
         productId,
         size: body.size,
+        color: body.color ?? '',
+        colorHex: body.colorHex && body.colorHex.length > 0 ? body.colorHex : null,
         sku: body.sku && body.sku.length > 0 ? body.sku : null,
         stockQty: body.stockQty === undefined ? null : body.stockQty,
       },

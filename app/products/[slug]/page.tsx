@@ -54,7 +54,7 @@ export default async function ProductDetailPage({
       include: {
         variants: {
           orderBy: { id: 'asc' },
-          select: { id: true, size: true, sku: true, stockQty: true },
+          select: { id: true, size: true, color: true, colorHex: true, sku: true, stockQty: true },
         },
       },
     }),

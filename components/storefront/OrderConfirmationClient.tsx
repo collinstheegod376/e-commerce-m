@@ -25,6 +25,8 @@ export interface ConfirmationOrderItem {
   id: string
   productNameSnap: string
   sizeSnap: string
+  colorSnap?: string | null
+  colorHexSnap?: string | null
   unitPriceKobo: number
   qty: number
 }
@@ -391,8 +393,25 @@ export function OrderConfirmationClient({ order }: OrderConfirmationClientProps)
                 <p className="break-words font-display text-sm font-semibold text-[#f8fafc] sm:text-base">
                   {item.productNameSnap}
                 </p>
-                <p className="mt-0.5 break-words text-xs uppercase tracking-[0.12em] text-slate-400">
-                  Size {item.sizeSnap} · Qty {item.qty} · {formatNaira(item.unitPriceKobo)} each
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 break-words text-xs uppercase tracking-[0.12em] text-slate-400">
+                  <span>Size {item.sizeSnap}</span>
+                  {item.colorSnap ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1.5 text-slate-300">
+                        <span
+                          aria-hidden="true"
+                          className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-white/30"
+                          style={{ backgroundColor: item.colorHexSnap || '#1e293b' }}
+                        />
+                        <span>{item.colorSnap}</span>
+                      </span>
+                    </>
+                  ) : null}
+                  <span aria-hidden="true">·</span>
+                  <span>Qty {item.qty}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{formatNaira(item.unitPriceKobo)} each</span>
                 </p>
               </div>
               <p className="shrink-0 text-sm font-bold text-[#f8fafc] sm:text-right">

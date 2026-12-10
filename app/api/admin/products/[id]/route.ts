@@ -1,9 +1,16 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { z } from 'zod'
+import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { requireApiAdmin } from '@/lib/auth'
 import { nairaToKobo } from '@/lib/money'
 import { ApiError, handleRouteError } from '@/lib/http'
+
+const productColorSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  hex: z.string().trim().regex(/^#[0-9a-fA-F]{3,6}$/, 'Hex must be a valid color code'),
+  images: z.array(z.string().trim().min(1)).default([]),
+})
 
 const patchProductSchema = z.object({
   name: z.string().trim().min(1).max(160).optional(),
@@ -22,6 +29,7 @@ const patchProductSchema = z.object({
     .array(z.string().trim().min(1, 'Image URL cannot be empty'))
     .min(1, 'Upload at least 1 main show image.')
     .optional(),
+  colors: z.array(productColorSchema).optional(),
 })
 
 export async function GET(
@@ -70,6 +78,7 @@ export async function PATCH(
         ...(resolvedPriceKobo !== undefined ? { priceKobo: resolvedPriceKobo } : {}),
         ...(body.active !== undefined ? { active: body.active } : {}),
         ...(body.images !== undefined ? { images: body.images } : {}),
+        ...(body.colors !== undefined ? { colors: body.colors as Prisma.InputJsonValue } : {}),
       },
       include: {
         variants: { orderBy: { id: 'asc' } },

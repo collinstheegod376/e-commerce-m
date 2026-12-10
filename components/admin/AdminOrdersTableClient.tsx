@@ -22,6 +22,8 @@ export interface AdminOrderRowItem {
   id: string
   productNameSnap: string
   sizeSnap: string
+  colorSnap: string | null
+  colorHexSnap: string | null
   unitPriceKobo: number
   qty: number
 }
@@ -385,7 +387,7 @@ function ExpandedOrderDrawer({ order }: { order: AdminOrderRowData }) {
                   <thead className="border-b border-[#ecece8] text-[10px] uppercase text-[#757575]">
                     <tr>
                       <th className="pb-1.5 pr-2 font-medium">Product</th>
-                      <th className="pb-1.5 pr-2 font-medium">Size</th>
+                      <th className="pb-1.5 pr-2 font-medium">Size / Color</th>
                       <th className="pb-1.5 pr-2 font-medium text-right">Qty</th>
                       <th className="pb-1.5 font-medium text-right">Price</th>
                     </tr>
@@ -396,8 +398,21 @@ function ExpandedOrderDrawer({ order }: { order: AdminOrderRowData }) {
                         <td className="py-1.5 pr-2 font-medium text-[#030304]">
                           {item.productNameSnap}
                         </td>
-                        <td className="py-1.5 pr-2 whitespace-nowrap text-[#4a4a4a]">
-                          {item.sizeSnap}
+                        <td className="py-1.5 pr-2 text-[#4a4a4a]">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="whitespace-nowrap">{item.sizeSnap}</span>
+                            {item.colorSnap ? (
+                              <span className="inline-flex items-center gap-1 whitespace-nowrap border border-[#e2e2de] bg-[#fafaf8] px-1.5 py-0.5 text-[10px] font-medium text-[#030304]">
+                                <span
+                                  className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#c8c8c4]"
+                                  style={{
+                                    backgroundColor: item.colorHexSnap || '#0a0a0a',
+                                  }}
+                                />
+                                <span>{item.colorSnap}</span>
+                              </span>
+                            ) : null}
+                          </div>
                         </td>
                         <td className="py-1.5 pr-2 text-right whitespace-nowrap text-[#4a4a4a]">
                           {item.qty}

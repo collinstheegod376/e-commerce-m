@@ -42,7 +42,9 @@ export const notifier = {
           const lineTotal = formatNaira(item.unitPriceKobo * item.qty, { showDecimals: true })
           const prodName = escapeTelegramHtml(item.productNameSnap)
           const size = escapeTelegramHtml(item.sizeSnap)
-          return `  • ${prodName} (${size}) × ${item.qty} — ${lineTotal}`
+          const color = item.colorSnap?.trim()
+          const variantMeta = color ? `${size} · ${escapeTelegramHtml(color)}` : size
+          return `  • ${item.qty}× ${prodName} (${variantMeta}) — ${lineTotal}`
         })
         .join('\n')
 

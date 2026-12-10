@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { formatNaira } from '@/lib/money'
+import { parseProductColors } from '@/lib/product-colors'
 import { ProductActiveToggle } from '@/components/admin/ProductActiveToggle'
 
 export const dynamic = 'force-dynamic'
@@ -99,65 +100,85 @@ export default async function AdminProductsPage({
             </thead>
             <tbody className="divide-y divide-[#f0f0ec]">
               {products.length > 0 ? (
-                products.map((product) => (
-                  <tr key={product.id} className="hover:bg-[#fafaf8]">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className="h-12 w-12 shrink-0 overflow-hidden border border-[#e2e2de] bg-[#edf0ed]">
-                          {product.images[0] ? (
-                            <img
-                              src={product.images[0]}
-                              alt={product.name}
-                              className="h-full w-full object-cover mix-blend-darken"
-                            />
-                          ) : null}
-                        </div>
-                        <div>
-                          <Link
-                            href={`/admin/products/${product.id}`}
-                            className="font-semibold text-[#030304] hover:underline"
-                          >
-                            {product.name}
-                          </Link>
-                          <div className="font-mono text-[11px] text-[#757575]">
-                            /{product.slug}
+                products.map((product) => {
+                  const productColors = parseProductColors(product.colors)
+                  return (
+                    <tr key={product.id} className="hover:bg-[#fafaf8]">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <div className="h-12 w-12 shrink-0 overflow-hidden border border-[#e2e2de] bg-[#edf0ed]">
+                            {product.images[0] ? (
+                              <img
+                                src={product.images[0]}
+                                alt={product.name}
+                                className="h-full w-full object-cover mix-blend-darken"
+                              />
+                            ) : null}
+                          </div>
+                          <div>
+                            <Link
+                              href={`/admin/products/${product.id}`}
+                              className="font-semibold text-[#030304] hover:underline"
+                            >
+                              {product.name}
+                            </Link>
+                            <div className="font-mono text-[11px] text-[#757575]">
+                              /{product.slug}
+                            </div>
+                            {productColors.length > 0 ? (
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                {productColors.map((color) => (
+                                  <span
+                                    key={color.name}
+                                    title={color.name}
+                                    aria-label={color.name}
+                                    className="inline-block h-3.5 w-3.5 rounded-full border border-[#c8c8c4] shadow-inner"
+                                    style={{ backgroundColor: color.hex }}
+                                  />
+                                ))}
+                                <span className="text-[10px] text-[#757575]">
+                                  {productColors.length}{' '}
+                                  {productColors.length === 1 ? 'color' : 'colors'}
+                                </span>
+                              </div>
+                            ) : null}
                           </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-semibold text-[#030304]">
-                      {formatNaira(product.priceKobo)}
-                    </td>
-                    <td className="px-5 py-3.5 text-right text-[#4a4a4a]">
-                      {product.variants.length}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span
-                        className={`inline-block border px-2 py-0.5 text-[11px] uppercase tracking-[0.06em] ${
-                          product.active
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                            : 'border-neutral-300 bg-neutral-100 text-neutral-600'
-                        }`}
-                      >
-                        {product.active ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <Link
-                          href={`/admin/products/${product.id}`}
-                          className="border border-[#030304] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.05em] text-[#030304] hover:bg-[#030304] hover:text-white"
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-semibold text-[#030304]">
+                        {formatNaira(product.priceKobo)}
+                      </td>
+                      <td className="px-5 py-3.5 text-right text-[#4a4a4a]">
+                        {product.variants.length}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <span
+                          className={`inline-block border px-2 py-0.5 text-[11px] uppercase tracking-[0.06em] ${
+                            product.active
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                              : 'border-neutral-300 bg-neutral-100 text-neutral-600'
+                          }`}
                         >
-                          Edit
-                        </Link>
-                        <ProductActiveToggle
-                          productId={product.id}
-                          active={product.active}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                          {product.active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <Link
+                            href={`/admin/products/${product.id}`}
+                            className="border border-[#030304] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.05em] text-[#030304] hover:bg-[#030304] hover:text-white"
+                          >
+                            Edit
+                          </Link>
+                          <ProductActiveToggle
+                            productId={product.id}
+                            active={product.active}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
               ) : (
                 <tr>
                   <td colSpan={5} className="px-5 py-10 text-center text-[#757575]">
