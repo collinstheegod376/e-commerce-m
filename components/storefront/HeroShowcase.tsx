@@ -441,7 +441,7 @@ export function HeroShowcase({ products }: HeroShowcaseProps) {
 
                   <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-300">
                     <span className="text-[#ff660c]">Pre-Order</span> · Full payment reserves your
-                    piece · Dispatches in 2–3 weeks
+                    piece · Dispatches in 1–2 weeks
                   </p>
 
                   {/* Primary & Secondary CTAs */}

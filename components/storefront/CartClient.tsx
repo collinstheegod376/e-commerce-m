@@ -119,7 +119,7 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
         )
       } else if (!preOrderAccepted) {
         setError(
-          'Please confirm you understand this is a pre-order (dispatches in 2–3 weeks) before checking out.',
+          'Please confirm you understand this is a pre-order (dispatches in 1–2 weeks) before checking out.',
         )
       }
       return
@@ -263,7 +263,7 @@ export function CartClient({ initialCart, profileSummary }: CartClientProps) {
               <span>
                 I understand this is a <strong className="text-[#ff660c]">pre-order</strong>, full
                 payment is charged now, and my pieces will dispatch in{' '}
-                <strong className="text-white">2–3 weeks</strong>.
+                <strong className="text-white">1–2 weeks</strong>.
               </span>
             </label>
 
