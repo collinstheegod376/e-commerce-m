@@ -1,12 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { createServerSupabaseClient, createServiceRoleClient } from '@/lib/supabase/server'
 import { ensureProfileForAuthUser } from '@/lib/auth'
-import { emails } from '@/lib/emails'
 import { checkRateLimit, extractClientIp, rateLimitHeaders } from '@/lib/rate-limit'
 import { handleRouteError, jsonError } from '@/lib/http'
-import { getSupportConfig } from '@/lib/support'
 
 const signupSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(120),
@@ -29,100 +26,79 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { siteUrl } = getSupportConfig()
-    const normalizedSiteUrl = siteUrl.replace(/\/$/, '')
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    const resendApiKey = process.env.RESEND_API_KEY
+    const supabase = await createServerSupabaseClient()
 
-    if (resendApiKey && serviceRoleKey && supabaseUrl) {
-      const adminSupabase = createClient(supabaseUrl, serviceRoleKey, {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false,
-        },
+    let createdUser: { id: string; email?: string | null } | null = null
+
+    if (serviceRoleKey && supabaseUrl) {
+      // Create and immediately confirm the account via Admin API so users skip email confirmation
+      const adminSupabase = createServiceRoleClient()
+      const { data, error } = await adminSupabase.auth.admin.createUser({
+        email: body.email,
+        password: body.password,
+        email_confirm: true,
+        user_metadata: { name: body.name },
       })
 
-      const { data, error } = await adminSupabase.auth.admin.generateLink({
-        type: 'signup',
+      if (error || !data.user) {
+        return jsonError(400, error?.message || 'Could not create your account.', 'SIGNUP_FAILED')
+      }
+
+      createdUser = data.user
+
+      // Sign in immediately to attach SSR session cookies
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: body.email,
+        password: body.password,
+      })
+
+      if (signInError) {
+        return jsonError(
+          500,
+          'Account created, but automatic sign-in failed. Please sign in manually.',
+          'AUTO_SIGNIN_FAILED',
+        )
+      }
+    } else {
+      // Fallback when service role key is unavailable (requires email confirmation disabled in Supabase Auth)
+      const { data, error } = await supabase.auth.signUp({
         email: body.email,
         password: body.password,
         options: {
           data: { name: body.name },
-          redirectTo: `${normalizedSiteUrl}/auth/confirm`,
         },
       })
 
-      if (error) {
-        return jsonError(400, error.message, 'SIGNUP_FAILED')
+      if (error || !data.user) {
+        return jsonError(400, error?.message || 'Could not create your account.', 'SIGNUP_FAILED')
       }
 
-      const hashedToken = data.properties?.hashed_token
-      if (!hashedToken) {
-        return jsonError(
-          500,
-          'Could not generate email confirmation link. Please try again.',
-          'SIGNUP_LINK_FAILED',
-        )
-      }
+      createdUser = data.user
 
-      const confirmUrl = `${normalizedSiteUrl}/auth/confirm?token_hash=${encodeURIComponent(hashedToken)}&type=signup`
-
-      let profile = null
-      if (data.user) {
-        try {
-          profile = await ensureProfileForAuthUser({
-            id: data.user.id,
-            email: data.user.email ?? body.email,
-            user_metadata: { name: body.name },
-          })
-        } catch (profileErr) {
-          console.warn('[auth:signup] Profile upsert deferred:', profileErr)
+      if (!data.session) {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: body.email,
+          password: body.password,
+        })
+        if (signInError) {
+          return jsonError(
+            500,
+            'Account created, but automatic sign-in requires SUPABASE_SERVICE_ROLE_KEY or disabling email confirmation in Supabase.',
+            'AUTO_SIGNIN_FAILED',
+          )
         }
       }
-
-      await emails.sendAuthConfirmationEmail({
-        to: body.email,
-        name: body.name,
-        confirmUrl,
-      })
-
-      return NextResponse.json(
-        {
-          user: profile
-            ? { id: profile.id, email: profile.email, name: profile.name, role: profile.role }
-            : data.user
-              ? { id: data.user.id, email: data.user.email ?? body.email, name: body.name, role: 'customer' }
-              : null,
-          needsEmailConfirmation: true,
-          message: 'Check your email to confirm your account before signing in.',
-        },
-        { status: 201 },
-      )
     }
 
-    const supabase = await createServerSupabaseClient()
-
-    const { data, error } = await supabase.auth.signUp({
-      email: body.email,
-      password: body.password,
-      options: {
-        data: { name: body.name },
-        emailRedirectTo: `${normalizedSiteUrl}/auth/confirm?next=/`,
-      },
-    })
-
-    if (error) {
-      return jsonError(400, error.message, 'SIGNUP_FAILED')
-    }
-
-    // Ensure profile row exists (reconciles ADMIN_EMAILS alongside Agent 1's DB trigger)
+    // Ensure profile row exists (reconciles ADMIN_EMAILS alongside the DB trigger)
     let profile = null
-    if (data.user) {
+    if (createdUser) {
       try {
         profile = await ensureProfileForAuthUser({
-          id: data.user.id,
-          email: data.user.email ?? body.email,
+          id: createdUser.id,
+          email: createdUser.email ?? body.email,
           user_metadata: { name: body.name },
         })
       } catch (profileErr) {
@@ -130,19 +106,20 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const needsEmailConfirmation = !data.session
-
     return NextResponse.json(
       {
         user: profile
           ? { id: profile.id, email: profile.email, name: profile.name, role: profile.role }
-          : data.user
-            ? { id: data.user.id, email: data.user.email ?? body.email, name: body.name, role: 'customer' }
+          : createdUser
+            ? {
+                id: createdUser.id,
+                email: createdUser.email ?? body.email,
+                name: body.name,
+                role: 'customer',
+              }
             : null,
-        needsEmailConfirmation,
-        message: needsEmailConfirmation
-          ? 'Check your email to confirm your account before signing in.'
-          : 'Account created successfully.',
+        needsEmailConfirmation: false,
+        message: 'Account created successfully.',
       },
       { status: 201 },
     )

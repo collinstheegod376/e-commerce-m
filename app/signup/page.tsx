@@ -24,7 +24,6 @@ function SignupFormInner() {
   const [isPending, startTransition] = useTransition()
   const isLoading = submitting || isPending
   const [error, setError] = useState('')
-  const [confirmMessage, setConfirmMessage] = useState('')
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -40,20 +39,11 @@ function SignupFormInner() {
       })
       const data = (await res.json()) as {
         error?: string
-        needsEmailConfirmation?: boolean
         message?: string
       }
 
       if (!res.ok) {
         setError(data.error || 'Could not create your account.')
-        setSubmitting(false)
-        return
-      }
-
-      if (data.needsEmailConfirmation) {
-        setConfirmMessage(
-          data.message || 'Check your email to confirm your account before signing in.',
-        )
         setSubmitting(false)
         return
       }
@@ -66,23 +56,6 @@ function SignupFormInner() {
       setError('Network error while creating your account. Please try again.')
       setSubmitting(false)
     }
-  }
-
-  if (confirmMessage) {
-    return (
-      <div className="flex flex-col">
-        <p className="page-kicker">Verification required</p>
-        <h2>Check your email</h2>
-        <p className="mb-6 text-sm leading-relaxed text-slate-300">{confirmMessage}</p>
-        <p className="mb-8 rounded-lg border-l-4 border-[#ff660c] bg-[#ff660c]/10 px-4 py-3 text-xs leading-relaxed text-slate-200">
-          We sent a confirmation link to <strong className="text-[#ff660c]">{email}</strong>. Open
-          the email and follow the link to activate your Maison Kriss membership.
-        </p>
-        <Link className="primary-action text-center" href="/login">
-          Return to sign in
-        </Link>
-      </div>
-    )
   }
 
   return (
