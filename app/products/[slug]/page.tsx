@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { prisma } from '@/lib/prisma'
+import { getCachedProductBySlug } from '@/lib/catalog-cache'
 import { requireUser } from '@/lib/auth'
-import { getCartResponse } from '@/lib/cart'
+import { getCartCount } from '@/lib/cart'
 import { canonicalUrl, NOINDEX_ROBOTS } from '@/lib/seo'
 import { StorefrontHeader } from '@/components/storefront/StorefrontHeader'
 import { ProductDetailClient } from '@/components/storefront/ProductDetailClient'
@@ -16,10 +16,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const product = await prisma.product.findFirst({
-    where: { slug, active: true },
-    select: { name: true, description: true },
-  })
+  const product = await getCachedProductBySlug(slug)
 
   if (!product) {
     return {
@@ -48,24 +45,14 @@ export default async function ProductDetailPage({
   const { slug } = await params
   const user = await requireUser(`/products/${slug}`)
 
-  const [product, cart] = await Promise.all([
-    prisma.product.findFirst({
-      where: { slug, active: true },
-      include: {
-        variants: {
-          orderBy: { id: 'asc' },
-          select: { id: true, size: true, color: true, colorHex: true, sku: true, stockQty: true },
-        },
-      },
-    }),
-    getCartResponse(user.id),
+  const [product, cartCount] = await Promise.all([
+    getCachedProductBySlug(slug),
+    getCartCount(user.id),
   ])
 
   if (!product) {
     notFound()
   }
-
-  const cartCount = cart.items.reduce((sum, item) => sum + item.qty, 0)
 
   return (
     <main className="storefront inner-page">

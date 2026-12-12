@@ -6,8 +6,9 @@ In your Supabase Dashboard → **Project Settings → Database → Connection st
 
 - **`DATABASE_URL` (Transaction Pooler, port `6543`)** — used at runtime by Next.js / Vercel Functions:
   ```
-  postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true
+  postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1
   ```
+  Include `&connection_limit=1` so each serverless function instance holds at most one pooled connection and avoids exhausting Supabase's transaction pooler under concurrent traffic. `lib/prisma.ts` also automatically appends `connection_limit=1` (overridable via `PRISMA_CONNECTION_LIMIT`) whenever port `6543` or `pgbouncer=true` is detected.
 - **`DIRECT_URL` (Direct Connection, port `5432`)** — used **only** by Prisma migrations:
   ```
   postgresql://postgres:<password>@db.<project-ref>.supabase.co:5432/postgres
@@ -62,3 +63,8 @@ Seeds:
 - **Agent 4 (Checkout & Webhooks):** `payment_events` columns: `id`, `paystack_event_id` (`@unique`), `order_id`, `type`, `payload` (`Json`), `received_at`. Inserts are restricted to `service_role` (or Prisma server-side); admins have read-only RLS.
 - **Agent 6 (Admin Analytics):** Analytics-optimized indexes added on `orders(status, paid_at)`, `orders(user_id)`, `orders(created_at)`, `orders(customer_email)`, `order_items(order_id)`, `order_items(variant_id)`, `order_items(size_snap)`, `product_variants(stock_qty)`, `products(active)`, `profiles(role)`.
 - **Schema note:** `Product.orderItems` back-relation was omitted from `prisma/schema.prisma` because `OrderItem` links to `Product` through `ProductVariant` (`order_items.variant_id -> product_variants.product_id`), matching the PART 2 SQL queries cleanly. Snake-case `@map`/`@@map` mappings keep Prisma camelCase properties aligned with the exact Postgres table/column names.
+
+## 6. Production Rate Limiting (Upstash Redis)
+
+- Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (strongly recommended for multi-instance production deployments) so rate limits are enforced consistently across all serverless instances.
+- If Upstash credentials are omitted, `lib/rate-limit.ts` falls back to a bounded per-instance in-memory map and emits a one-time production warning per instance.

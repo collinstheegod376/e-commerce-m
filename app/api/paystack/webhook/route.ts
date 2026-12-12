@@ -6,6 +6,7 @@ import { notifier, type FullOrder } from '@/lib/notifier'
 import { emails } from '@/lib/emails'
 import { handleRouteError, jsonError } from '@/lib/http'
 import { REALIZED_REVENUE_STATUSES } from '@/lib/order-status'
+import { revalidateCatalog } from '@/lib/catalog-cache'
 
 const PAID_OR_POST_PAID_STATUSES: string[] = [
   ...REALIZED_REVENUE_STATUSES,
@@ -186,6 +187,8 @@ export async function POST(request: NextRequest) {
         if (!txResult.claimed) {
           return NextResponse.json({ received: true, alreadyPaid: true })
         }
+
+        revalidateCatalog()
 
         const fullOrder: FullOrder = txResult.order
         await Promise.allSettled([

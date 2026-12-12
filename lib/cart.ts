@@ -61,13 +61,25 @@ export interface ResolvedVariant {
 }
 
 /**
- * Fetches or auto-creates the user's cart and formats it to the exact API contract.
+ * Fast read-only aggregate of active cart item quantities without writes or deep joins.
+ */
+export async function getCartCount(userId: string): Promise<number> {
+  const result = await prisma.cartItem.aggregate({
+    where: {
+      cart: { userId },
+      variant: { product: { active: true } },
+    },
+    _sum: { qty: true },
+  })
+  return result._sum.qty ?? 0
+}
+
+/**
+ * Fetches the user's cart (read-only) and formats it to the exact API contract.
  */
 export async function getCartResponse(userId: string): Promise<CartResponse> {
-  const cart = await prisma.cart.upsert({
+  const cart = await prisma.cart.findUnique({
     where: { userId },
-    update: {},
-    create: { userId },
     include: {
       items: {
         orderBy: { id: 'asc' },
@@ -101,6 +113,10 @@ export async function getCartResponse(userId: string): Promise<CartResponse> {
       },
     },
   })
+
+  if (!cart) {
+    return { items: [], subtotalKobo: 0 }
+  }
 
   const items: CartLineItem[] = cart.items
     .filter((item) => item.variant.product.active)

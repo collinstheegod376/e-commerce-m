@@ -7,6 +7,7 @@ import { notifier } from '@/lib/notifier'
 import { emails } from '@/lib/emails'
 import { handleRouteError, jsonError } from '@/lib/http'
 import { REALIZED_REVENUE_STATUSES } from '@/lib/order-status'
+import { revalidateCatalog } from '@/lib/catalog-cache'
 
 const PAID_OR_POST_PAID_STATUSES: string[] = [
   ...REALIZED_REVENUE_STATUSES,
@@ -120,6 +121,8 @@ export async function GET(
             if (txResult.alreadyProcessed) {
               return NextResponse.json({ status: txResult.status })
             }
+
+            revalidateCatalog()
 
             await Promise.allSettled([
               notifier.notifyPaidOrder(txResult.order),

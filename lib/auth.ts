@@ -1,4 +1,5 @@
 import 'server-only'
+import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import type { Profile } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
@@ -75,10 +76,7 @@ export async function ensureProfileForAuthUser(authUser: {
   })
 }
 
-/**
- * Returns the authenticated user's Profile, or null if logged out.
- */
-export async function getUser(): Promise<Profile | null> {
+const getCachedUser = cache(async (): Promise<Profile | null> => {
   const supabase = await createServerSupabaseClient()
   const {
     data: { user },
@@ -87,6 +85,14 @@ export async function getUser(): Promise<Profile | null> {
 
   if (error || !user) return null
   return ensureProfileForAuthUser(user)
+})
+
+/**
+ * Returns the authenticated user's Profile, or null if logged out.
+ * Deduplicated per React Server Component render pass via React cache().
+ */
+export async function getUser(): Promise<Profile | null> {
+  return getCachedUser()
 }
 
 /**

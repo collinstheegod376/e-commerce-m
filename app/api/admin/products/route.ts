@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { requireApiAdmin } from '@/lib/auth'
 import { nairaToKobo } from '@/lib/money'
 import { ApiError, handleRouteError } from '@/lib/http'
+import { revalidateCatalog } from '@/lib/catalog-cache'
 
 const PAGE_SIZE = 25
 
@@ -140,6 +141,8 @@ export async function POST(request: NextRequest) {
         },
       })
     })
+
+    revalidateCatalog(product.slug)
 
     return NextResponse.json({ product }, { status: 201 })
   } catch (err) {

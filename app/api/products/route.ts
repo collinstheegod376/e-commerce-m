@@ -1,24 +1,19 @@
 import { NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
+import { getCachedActiveProducts } from '@/lib/catalog-cache'
 import { handleRouteError } from '@/lib/http'
 
 export async function GET() {
   try {
-    const products = await prisma.product.findMany({
-      where: { active: true },
-      orderBy: { createdAt: 'asc' },
-      include: {
-        variants: {
-          orderBy: { id: 'asc' },
-          select: {
-            id: true,
-            size: true,
-            sku: true,
-            stockQty: true,
-          },
-        },
-      },
-    })
+    const cachedProducts = await getCachedActiveProducts()
+    const products = cachedProducts.map((product) => ({
+      ...product,
+      variants: product.variants.map(({ id, size, sku, stockQty }) => ({
+        id,
+        size,
+        sku,
+        stockQty,
+      })),
+    }))
 
     return NextResponse.json({ products })
   } catch (err) {

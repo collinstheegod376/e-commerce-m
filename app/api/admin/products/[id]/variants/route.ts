@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { requireApiAdmin } from '@/lib/auth'
 import { ApiError, handleRouteError } from '@/lib/http'
+import { revalidateCatalog } from '@/lib/catalog-cache'
 
 const createVariantSchema = z.object({
   size: z.string().trim().min(1, 'Size is required').max(40),
@@ -23,7 +24,7 @@ export async function POST(
 
     const product = await prisma.product.findUnique({
       where: { id: productId },
-      select: { id: true },
+      select: { id: true, slug: true },
     })
 
     if (!product) {
@@ -40,6 +41,8 @@ export async function POST(
         stockQty: body.stockQty === undefined ? null : body.stockQty,
       },
     })
+
+    revalidateCatalog(product.slug)
 
     return NextResponse.json({ variant }, { status: 201 })
   } catch (err) {

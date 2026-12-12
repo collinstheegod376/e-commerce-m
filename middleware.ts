@@ -49,6 +49,14 @@ const PROTECTED_PREFIXES = [
   '/api/',
 ]
 
+function isStaticFilePath(pathname: string): boolean {
+  return (
+    !pathname.startsWith('/api/') &&
+    !pathname.startsWith('/admin/') &&
+    /\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|glb|woff2?|css|js|map|txt|xml)$/i.test(pathname)
+  )
+}
+
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_EXACT_PATHS.has(pathname)) return true
   if (PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true
@@ -57,11 +65,7 @@ function isPublicPath(pathname: string): boolean {
     return true
   }
   // Static file extensions served from public/ (never bypass /api/ or /admin/ routes)
-  if (
-    !pathname.startsWith('/api/') &&
-    !pathname.startsWith('/admin/') &&
-    /\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|glb|woff2?|css|js|map|txt|xml)$/i.test(pathname)
-  ) {
+  if (isStaticFilePath(pathname)) {
     return true
   }
   return false
@@ -79,6 +83,43 @@ function isAdminPath(pathname: string): boolean {
     pathname === '/api/admin' ||
     pathname.startsWith('/api/admin/')
   )
+}
+
+/**
+ * Pure helper determining whether middleware can skip the Supabase Auth network lookup.
+ * - Always skips for `/api/paystack/webhook`, static file extensions, and static/crawl paths.
+ * - Skips for public/non-protected routes when no Supabase auth cookie (`sb-*`) is present.
+ * - Never skips for protected routes (`/`, `/products*`, `/cart*`, `/profile*`, `/orders*`, `/admin*`, `/api/*`).
+ */
+export function shouldSkipAuthLookup(pathname: string, hasAuthCookie: boolean): boolean {
+  if (
+    pathname === '/api/paystack/webhook' ||
+    isStaticFilePath(pathname) ||
+    pathname.startsWith('/_next/') ||
+    pathname.startsWith('/_vercel/') ||
+    pathname.startsWith('/assets/') ||
+    pathname.startsWith('/fonts/') ||
+    pathname.startsWith('/.well-known/') ||
+    pathname === '/favicon.ico' ||
+    pathname === '/favicon.png' ||
+    pathname === '/robots.txt' ||
+    pathname === '/sitemap.xml' ||
+    pathname === '/llms.txt' ||
+    pathname === '/llms-full.txt' ||
+    pathname === '/humans.txt' ||
+    /^\/google[a-z0-9]+\.html$/i.test(pathname)
+  ) {
+    return true
+  }
+
+  const publicRoute = isPublicPath(pathname)
+  const protectedRoute = !publicRoute && isProtectedPath(pathname)
+
+  if (!protectedRoute && !hasAuthCookie) {
+    return true
+  }
+
+  return false
 }
 
 export async function middleware(request: NextRequest) {
@@ -116,6 +157,12 @@ export async function middleware(request: NextRequest) {
   const isApi = pathname.startsWith('/api/')
   const publicRoute = isPublicPath(pathname)
   const protectedRoute = !publicRoute && isProtectedPath(pathname)
+
+  // Skip Supabase Auth network round-trip for webhooks, static files, and unauthenticated public routes
+  const hasAuthCookie = request.cookies.getAll().some((cookie) => cookie.name.startsWith('sb-'))
+  if (shouldSkipAuthLookup(pathname, hasAuthCookie)) {
+    return response
+  }
 
   if (!supabaseUrl || !supabaseAnonKey) {
     if (!protectedRoute) return response

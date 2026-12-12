@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { requireApiAdmin } from '@/lib/auth'
 import { nairaToKobo } from '@/lib/money'
 import { ApiError, handleRouteError } from '@/lib/http'
+import { revalidateCatalog } from '@/lib/catalog-cache'
 
 const productColorSchema = z.object({
   name: z.string().trim().min(1).max(60),
@@ -85,6 +86,8 @@ export async function PATCH(
       },
     })
 
+    revalidateCatalog(product.slug)
+
     return NextResponse.json({ product })
   } catch (err) {
     return handleRouteError(err, 'admin/products/[id]:PATCH')
@@ -109,6 +112,8 @@ export async function DELETE(
         variants: { orderBy: { id: 'asc' } },
       },
     })
+
+    revalidateCatalog(product.slug)
 
     return NextResponse.json({ product })
   } catch (err) {

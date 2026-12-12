@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
+import { getCachedProductBySlug } from '@/lib/catalog-cache'
 import { handleRouteError, jsonError } from '@/lib/http'
 
 export async function GET(
@@ -9,23 +9,20 @@ export async function GET(
   try {
     const { slug } = await context.params
 
-    const product = await prisma.product.findFirst({
-      where: { slug, active: true },
-      include: {
-        variants: {
-          orderBy: { id: 'asc' },
-          select: {
-            id: true,
-            size: true,
-            sku: true,
-            stockQty: true,
-          },
-        },
-      },
-    })
+    const cached = await getCachedProductBySlug(slug)
 
-    if (!product) {
+    if (!cached) {
       return jsonError(404, 'Product not found.', 'NOT_FOUND')
+    }
+
+    const product = {
+      ...cached,
+      variants: cached.variants.map(({ id, size, sku, stockQty }) => ({
+        id,
+        size,
+        sku,
+        stockQty,
+      })),
     }
 
     return NextResponse.json({ product })

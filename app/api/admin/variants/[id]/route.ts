@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { requireApiAdmin } from '@/lib/auth'
 import { ApiError, handleRouteError } from '@/lib/http'
+import { revalidateCatalog } from '@/lib/catalog-cache'
 
 const patchVariantSchema = z.object({
   size: z.string().trim().min(1).max(40).optional(),
@@ -34,6 +35,8 @@ export async function PATCH(
       },
     })
 
+    revalidateCatalog()
+
     return NextResponse.json({ variant })
   } catch (err) {
     return handleRouteError(err, 'admin/variants/[id]:PATCH')
@@ -59,6 +62,7 @@ export async function DELETE(
     }
 
     await prisma.productVariant.delete({ where: { id } })
+    revalidateCatalog()
     return NextResponse.json({ ok: true })
   } catch (err) {
     return handleRouteError(err, 'admin/variants/[id]:DELETE')

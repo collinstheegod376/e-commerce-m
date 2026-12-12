@@ -15,11 +15,14 @@ interface MemoryBucket {
   resetAt: number
 }
 
+const MAX_MEMORY_BUCKETS = 2000
+
 const globalForRateLimit = globalThis as unknown as {
   rateLimitBuckets?: Map<string, MemoryBucket>
   upstashRedis?: Redis | null
   upstashLimiters?: Map<string, Ratelimit>
   upstashEphemeralCache?: Map<string, number>
+  rateLimitMemoryWarned?: boolean
 }
 
 const memoryBuckets =
@@ -40,20 +43,36 @@ if (!globalForRateLimit.upstashEphemeralCache) {
   globalForRateLimit.upstashEphemeralCache = ephemeralCache
 }
 
-export function getUpstashRedis(): Redis | null {
-  if (globalForRateLimit.upstashRedis !== undefined) {
-    return globalForRateLimit.upstashRedis
-  }
-
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
-  const token =
+function getUpstashCredentials(): { url: string; token: string } | null {
+  const url = (
+    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
+  )?.trim()
+  const token = (
     process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
+  )?.trim()
 
   if (!url || !token) {
     return null
   }
 
-  const client = new Redis({ url, token })
+  return { url, token }
+}
+
+export function getRateLimitBackend(): 'upstash' | 'memory' {
+  return getUpstashCredentials() ? 'upstash' : 'memory'
+}
+
+export function getUpstashRedis(): Redis | null {
+  if (globalForRateLimit.upstashRedis !== undefined) {
+    return globalForRateLimit.upstashRedis
+  }
+
+  const credentials = getUpstashCredentials()
+  if (!credentials) {
+    return null
+  }
+
+  const client = new Redis(credentials)
   globalForRateLimit.upstashRedis = client
   return client
 }
@@ -79,6 +98,26 @@ function getUpstashLimiter(limit: number, windowSeconds: number): Ratelimit | nu
 
 function computeRetryAfter(resetAt: number): number {
   return Math.max(1, Math.ceil((resetAt - Date.now()) / 1000))
+}
+
+function pruneMemoryBuckets(now: number): void {
+  if (memoryBuckets.size < MAX_MEMORY_BUCKETS) return
+
+  for (const [k, v] of memoryBuckets) {
+    if (v.resetAt <= now) {
+      memoryBuckets.delete(k)
+    }
+  }
+
+  if (memoryBuckets.size >= MAX_MEMORY_BUCKETS) {
+    const overflow = memoryBuckets.size - MAX_MEMORY_BUCKETS + 1
+    let evicted = 0
+    for (const k of memoryBuckets.keys()) {
+      memoryBuckets.delete(k)
+      evicted += 1
+      if (evicted >= overflow) break
+    }
+  }
 }
 
 /**
@@ -110,20 +149,26 @@ export async function checkRateLimit(
         err,
       )
     }
+  } else if (
+    process.env.NODE_ENV === 'production' &&
+    !globalForRateLimit.rateLimitMemoryWarned
+  ) {
+    globalForRateLimit.rateLimitMemoryWarned = true
+    console.warn(
+      '[rate-limit] Upstash Redis credentials are not configured in production; falling back to per-instance in-memory rate limiting. Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for multi-instance production deployments.',
+    )
   }
 
   // Best-effort in-memory fallback (per serverless instance)
   const now = Date.now()
   const existing = memoryBuckets.get(key)
   if (!existing || existing.resetAt <= now) {
+    if (existing) {
+      memoryBuckets.delete(key)
+    }
+    pruneMemoryBuckets(now)
     const resetAt = now + windowSeconds * 1000
     memoryBuckets.set(key, { count: 1, resetAt })
-    // Opportunistic cleanup to keep memory bounded
-    if (memoryBuckets.size > 2000) {
-      for (const [k, v] of memoryBuckets) {
-        if (v.resetAt <= now) memoryBuckets.delete(k)
-      }
-    }
     return {
       allowed: true,
       limit,
